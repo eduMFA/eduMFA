@@ -28,7 +28,7 @@ This module is tested in tests/test_lib_caconnector.py
 """
 from edumfa.lib.caconnectors.baseca import AvailableCAConnectors, BaseCAConnector
 from edumfa.lib.error import CAError
-from edumfa.lib.utils import int_to_hex, to_unicode
+from edumfa.lib.utils import int_to_hex
 
 try:
     from OpenSSL import crypto
@@ -37,27 +37,18 @@ except AttributeError as e:
 import datetime
 import logging
 import os
-import re
 import shlex
 import traceback
+from contextlib import ExitStack
+from pathlib import Path
 from subprocess import PIPE, Popen  # nosec B404
+from tempfile import NamedTemporaryFile
 
 import yaml
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
 
 log = logging.getLogger(__name__)
-
-CA_SIGN = (
-    "openssl ca -keyfile {cakey} -cert {cacert} -config {config} "
-    "-extensions {extension} -days {days} -in {csrfile} -out {"
-    "certificate} -batch"
-)
-CA_SIGN_SPKAC = (
-    "openssl ca -keyfile {cakey} -cert {cacert} -config {config} "
-    "-extensions {extension} -days {days} -spkac {spkacfile} -out "
-    "{certificate} -batch"
-)
 
 CA_REVOKE = (
     "openssl ca -keyfile {cakey} -cert {cacert} -config {config} "
@@ -333,21 +324,9 @@ class LocalCAConnector(BaseCAConnector):
                 self.template_file = self.workingdir + "/" + self.template_file
         self.templates = self.get_templates()
 
-    @staticmethod
-    def _filename_from_x509(x509_name, file_extension="pem"):
-        """
-        return a filename from the subject from an x509 object
-        :param x509_name: The certificate subject
-        :type x509_name: cryptography.x509.Name
-        :param file_extension:
-        :type file_extension: str
-        :return: filename
-        :rtype: str
-        """
-        filename = "_".join(attribute.value for attribute in x509_name)
-        return ".".join([filename, file_extension])
-
-    def sign_request(self, csr, options=None):
+    def sign_request(
+        self, csr: str, options: dict[str, object] | None = None
+    ) -> tuple[int, "crypto.X509"]:
         """
         Signs a certificate request with the key of the CA.
 
@@ -377,82 +356,74 @@ class LocalCAConnector(BaseCAConnector):
         extension = options.get("extension", "server")
         template_name = options.get("template")
         workingdir = options.get(ATTR.WORKING_DIR, self.config.get(ATTR.WORKING_DIR))
-        csrdir = options.get(ATTR.CSR_DIR, self.config.get(ATTR.CSR_DIR, ""))
-        certificatedir = options.get(ATTR.CERT_DIR, self.config.get(ATTR.CERT_DIR, ""))
-        if workingdir:
-            if not csrdir.startswith("/"):
-                # No absolute path
-                csrdir = workingdir + "/" + csrdir
-            if not certificatedir.startswith("/"):
-                certificatedir = workingdir + "/" + certificatedir
+        ca_dir = Path(str(workingdir)) if workingdir else Path.cwd()
+        csr_dir = ca_dir / str(
+            options.get(ATTR.CSR_DIR, self.config.get(ATTR.CSR_DIR, ""))
+        )
+        cert_dir = ca_dir / str(
+            options.get(ATTR.CERT_DIR, self.config.get(ATTR.CERT_DIR, ""))
+        )
 
         if template_name:
             t_data = self.templates.get(template_name)
             extension = t_data.get("extensions", extension)
             days = t_data.get("days", days)
 
-        # Determine filename from the CN of the request
-        if spkac:
-            common_name = re.search("CN=(.*)", csr).group(0).split("=")[1]
-            csr_filename = common_name + ".txt"
-            certificate_filename = common_name + ".der"
-        else:
-            csr_obj = x509.load_pem_x509_csr(csr.encode())
-            csr_filename = self._filename_from_x509(
-                csr_obj.subject, file_extension="req"
-            )
-            certificate_filename = self._filename_from_x509(
-                csr_obj.subject, file_extension="pem"
-            )
-            # csr_extensions = csr_obj.get_extensions()
-        csr_filename = csr_filename.replace(" ", "_")
-        certificate_filename = certificate_filename.replace(" ", "_")
-        # dump the file
-        csr_filename = to_unicode(csr_filename.encode("ascii", "ignore"))
-        with open(os.path.join(csrdir, csr_filename), "w") as f:
-            f.write(csr)
+        if not spkac:
+            x509.load_pem_x509_csr(csr.encode())
 
-        # TODO: use the template name to set the days and the extension!
-        if spkac:
-            cmd = CA_SIGN_SPKAC.format(
-                cakey=self.cakey,
-                cacert=self.cacert,
-                days=days,
-                config=config,
-                extension=extension,
-                spkacfile=os.path.join(csrdir, csr_filename),
-                certificate=os.path.join(certificatedir, certificate_filename),
-            )
-        else:
-            cmd = CA_SIGN.format(
-                cakey=self.cakey,
-                cacert=self.cacert,
-                days=days,
-                config=config,
-                extension=extension,
-                csrfile=os.path.join(csrdir, csr_filename),
-                certificate=os.path.join(certificatedir, certificate_filename),
-            )
-        # run the command
-        args = shlex.split(cmd)
-        # the command is configured by the administrator: CA key, CA cert, number of days, the config file
-        p = Popen(
-            args, stdout=PIPE, stderr=PIPE, cwd=workingdir, universal_newlines=True
-        )  # nosec B603
-        result, error = p.communicate()
-        if p.returncode != 0:  # pragma: no cover
-            # Some error occurred
-            raise CAError(error)
+        with ExitStack() as cleanup:
+            with NamedTemporaryFile(
+                dir=csr_dir.absolute(),
+                suffix=".txt" if spkac else ".req",
+                delete=False,
+            ) as request_file:
+                request_path = Path(request_file.name)
+                cleanup.callback(request_path.unlink, missing_ok=True)
+                request_file.write(csr.encode())
 
-        with open(os.path.join(certificatedir, certificate_filename), "rb") as f:
-            certificate = f.read()
+            with NamedTemporaryFile(
+                dir=cert_dir.absolute(),
+                suffix=".der" if spkac else ".pem",
+                delete=False,
+            ) as cert_file:
+                cert_path = Path(cert_file.name)
+                cleanup.callback(cert_path.unlink, missing_ok=True)
 
-        # We return the cert_obj.
-        if spkac:
-            filetype = crypto.FILETYPE_ASN1
-        else:
-            filetype = crypto.FILETYPE_PEM
-        cert_obj = crypto.load_certificate(filetype, certificate)
+            args = [
+                "openssl",
+                "ca",
+                "-keyfile",
+                str(self.cakey),
+                "-cert",
+                str(self.cacert),
+                "-config",
+                str(config),
+                "-extensions",
+                str(extension),
+                "-days",
+                str(days),
+                "-spkac" if spkac else "-in",
+                str(request_path),
+                "-out",
+                str(cert_path),
+                "-batch",
+            ]
+            with Popen(
+                args,
+                stdout=PIPE,
+                stderr=PIPE,
+                cwd=ca_dir,
+                universal_newlines=True,
+            ) as process:  # nosec B603
+                _, error = process.communicate()
+                if process.returncode != 0:
+                    raise CAError(error)
+
+            filetype = crypto.FILETYPE_ASN1 if spkac else crypto.FILETYPE_PEM
+            cert_obj = crypto.load_certificate(filetype, cert_path.read_bytes())
+            # Retain successfully issued artifacts in the configured directories.
+            cleanup.pop_all()
         return 0, cert_obj
 
     def get_templates(self):
