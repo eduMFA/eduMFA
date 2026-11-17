@@ -39,6 +39,7 @@ import logging
 import os
 import shlex
 import traceback
+from collections.abc import Mapping
 from contextlib import ExitStack
 from pathlib import Path
 from subprocess import PIPE, Popen  # nosec B404
@@ -325,7 +326,7 @@ class LocalCAConnector(BaseCAConnector):
         self.templates = self.get_templates()
 
     def sign_request(
-        self, csr: str, options: dict[str, object] | None = None
+        self, csr: str, options: Mapping[str, object] | None = None
     ) -> tuple[int, "crypto.X509"]:
         """
         Signs a certificate request with the key of the CA.
@@ -356,7 +357,7 @@ class LocalCAConnector(BaseCAConnector):
         extension = options.get("extension", "server")
         template_name = options.get("template")
         workingdir = options.get(ATTR.WORKING_DIR, self.config.get(ATTR.WORKING_DIR))
-        ca_dir = Path(str(workingdir)) if workingdir else Path.cwd()
+        ca_dir = Path(str(workingdir)).absolute() if workingdir else Path.cwd()
         csr_dir = ca_dir / str(
             options.get(ATTR.CSR_DIR, self.config.get(ATTR.CSR_DIR, ""))
         )
@@ -369,21 +370,22 @@ class LocalCAConnector(BaseCAConnector):
             extension = t_data.get("extensions", extension)
             days = t_data.get("days", days)
 
+        request_data = csr.encode()
         if not spkac:
-            x509.load_pem_x509_csr(csr.encode())
+            x509.load_pem_x509_csr(request_data)
 
         with ExitStack() as cleanup:
             with NamedTemporaryFile(
-                dir=csr_dir.absolute(),
+                dir=csr_dir,
                 suffix=".txt" if spkac else ".req",
                 delete=False,
             ) as request_file:
                 request_path = Path(request_file.name)
                 cleanup.callback(request_path.unlink, missing_ok=True)
-                request_file.write(csr.encode())
+                request_file.write(request_data)
 
             with NamedTemporaryFile(
-                dir=cert_dir.absolute(),
+                dir=cert_dir,
                 suffix=".der" if spkac else ".pem",
                 delete=False,
             ) as cert_file:

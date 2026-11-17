@@ -387,7 +387,15 @@ class LocalCATestCase(MyTestCase):
             },
         )
 
-        _, cert = cacon.sign_request(REQUEST_USER, self.signing_options)
+        relative_dirs = {
+            name: os.path.relpath(path, WORKINGDIR)
+            for name, path in self.signing_options.items()
+        }
+        _, cert = cacon.sign_request(
+            REQUEST_USER, {**relative_dirs, ATTR.WORKING_DIR: WORKINGDIR}
+        )
+        self.assertEqual(len(list(self.csr_dir.glob("*.req"))), 1)
+        self.assertEqual(len(list(self.cert_dir.glob("*.pem"))), 1)
         self.assertEqual(
             f"{cert.get_issuer()!r}",
             "<X509Name object '/C=DE/ST=Bavaria/O=eduMFA/CN=eduMFA Test-CA'>",
@@ -429,7 +437,7 @@ class LocalCATestCase(MyTestCase):
         self.assertEqual(len(list(self.csr_dir.glob("*.txt"))), 2)
         self.assertEqual(len(list(self.cert_dir.glob("*.der"))), 2)
 
-    def test_signing_failure_removes_artifacts(self) -> None:
+    def test_failed_signing_removes_artifacts(self) -> None:
         cacon = LocalCAConnector(
             "localCA",
             {
@@ -443,6 +451,16 @@ class LocalCATestCase(MyTestCase):
             cacon.sign_request(REQUEST, self.signing_options)
         self.assertEqual(list(self.csr_dir.iterdir()), [])
         self.assertEqual(list(self.cert_dir.iterdir()), [])
+
+    def test_missing_certificate_directory_removes_saved_request(self) -> None:
+        cacon = LocalCAConnector("localCA", {ATTR.CAKEY: CAKEY, ATTR.CACERT: CACERT})
+        self.cert_dir.rmdir()
+
+        with self.assertRaises(FileNotFoundError):
+            cacon.sign_request(REQUEST, self.signing_options)
+
+        self.assertEqual(list(self.csr_dir.iterdir()), [])
+        self.assertFalse(self.cert_dir.exists())
 
     def test_05_templates(self):
         cwd = os.getcwd()
