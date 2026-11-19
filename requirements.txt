@@ -140,7 +140,9 @@ six==1.17.0
     #   smpplib
 smpplib==2.2.4
     # via edumfa (setup.py)
-soupsieve==2.8.1
+soupsieve==2.10; python_full_version < '3.11.5'
+    # via beautifulsoup4
+soupsieve==4.1.2; python_full_version >= '3.11.5'
     # via beautifulsoup4
 sqlalchemy==2.0.45
     # via
