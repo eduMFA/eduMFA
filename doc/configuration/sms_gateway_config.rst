@@ -29,8 +29,8 @@ via the Google Firebase service and this is used for :ref:`edupush_token` and :r
 
 
 You can get the necessary *JSON config file*, from your Firebase console.
-The eduPUSH authenticator App (eduMFA Authenticator) which you can find in Google Play Store and
-Apple App Store uses a Firebase project, that is managed by the GWDG.
+The EduPush app uses a Firebase project managed by the GWDG.
+See :ref:`edupush_token` for download links.
 You need to get in touch through support@gwdg.de with them, to receive a JSON config file for accessing the project.
 
 When using the the legacy PUSH token type, please refer to the privacyIDEA documentation. However we don't recommend or support using it anymore.

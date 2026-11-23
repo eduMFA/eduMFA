@@ -2403,7 +2403,7 @@ msgstr ""
 #, fuzzy
 msgid "Enforce setting an app pin for the privacyIDEA Authenticator App"
 msgstr ""
-"Es necesaria la configuración del pin para la aplicación eduMFA "
+"Es necesaria la configuración del pin para la aplicación privacyIDEA "
 "Authenticator"
 
 #: lib/tokens/daypasswordtoken.py

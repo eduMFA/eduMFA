@@ -1,15 +1,15 @@
 .. _edupush_token:
 
 eduPUSH Token
-----------
+-------------
 
 .. index:: eduPush Token, Firebase service
 
-The eduPUSH token uses the *eduMFA Authenticator* app. You can get it
+The eduPUSH token uses the *eduPush* app. You can get it
 from `Google Play Store`_ or `Apple App Store`_.
 
-.. _Google Play Store: https://play.google.com/store/apps/details?id=io.edumfa.authenticator
-.. _Apple App Store: https://apps.apple.com/app/edumfa-authenticator/id6479982721
+.. _Google Play Store: https://play.google.com/store/apps/details?id=io.edumfa.app
+.. _Apple App Store: https://apps.apple.com/app/id6762263407
 
 The token type *edupush* sends a cryptographic challenge via the
 Google Firebase service to the smartphone of the user. This push

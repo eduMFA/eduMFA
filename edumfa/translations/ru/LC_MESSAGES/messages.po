@@ -1156,7 +1156,7 @@ msgid ""
 "Authenticator in the Google Play Store."
 msgstr ""
 "Если эта настройка включена, то страница формирования HOTP, TOTP и "
-"Push-токена будет содержать QR-код, ведущий на приложение eduMFA "
+"Push-токена будет содержать QR-код, ведущий на приложение privacyIDEA "
 "Authenticator в магазине Google Play."
 
 #: lib/policy.py
@@ -1167,7 +1167,7 @@ msgid ""
 "Authenticator in the iOS App Store."
 msgstr ""
 "Если эта настройка включена, то страница формирования HOTP, TOTP и "
-"Push-токена будет содержать QR-код, ведущий на приложение eduMFA "
+"Push-токена будет содержать QR-код, ведущий на приложение privacyIDEA "
 "Authenticator в магазине iOS App Store."
 
 #: lib/policy.py

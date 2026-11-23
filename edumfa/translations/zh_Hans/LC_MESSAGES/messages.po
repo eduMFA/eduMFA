@@ -1064,7 +1064,7 @@ msgid ""
 "If this is checked, the enrollment page for HOTP, TOTP and Push tokens "
 "will contain a QR code that leads to the unsupported privacyIDEA "
 "Authenticator in the Google Play Store."
-msgstr "如果选中此选项，则HOTP，TOTP和Push令牌的注册页面将包含一个QR码，可转到Google Play商店中的eduMFA身份验证器。"
+msgstr "如果选中此选项，则HOTP，TOTP和Push令牌的注册页面将包含一个QR码，可转到Google Play商店中的 privacyIDEA Authenticator。"
 
 #: lib/policy.py
 #, fuzzy
@@ -1073,7 +1073,7 @@ msgid ""
 "will contain a QR code that leads to the unsupported privacyIDEA "
 "Authenticator in the iOS App Store."
 msgstr ""
-"如果选中此选项，那么HOTP，TOTP和Push令牌的注册页面将包含一个QR码，可通往iOS App Store中的eduMFA "
+"如果选中此选项，那么HOTP，TOTP和Push令牌的注册页面将包含一个QR码，可通往iOS App Store中的 privacyIDEA "
 "Authenticator。"
 
 #: lib/policy.py

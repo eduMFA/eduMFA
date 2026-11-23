@@ -2340,14 +2340,13 @@ msgid ""
 msgstr ""
 
 #: components/token/views/token.enrolled.edupush.html
-#, fuzzy
 msgid ""
-"Please scan the QR code with the eduMFA Authenticator App or click\n"
+"Please scan the QR code with the eduPush app or click\n"
 "      <a href=\"{{ enrolledToken.pushurl.value }}\">this link</a> on your\n"
 "      smartphone."
 msgstr ""
-"請使用eduMFA身份驗證器應用掃描二維碼並輸入\n"
-"            下面生成的代碼。"
+"請使用 eduPush 應用程式掃描 QR 碼，或在您的智慧型手機上點選<a "
+"href=\"{{ enrolledToken.pushurl.value }}\">此連結</a>。"
 
 #: components/token/views/token.enrolled.push.html
 #, fuzzy
@@ -2356,8 +2355,8 @@ msgid ""
 "      <a href=\"{{ enrolledToken.pushurl.value }}\">this link</a> on your\n"
 "      smartphone."
 msgstr ""
-"請使用eduMFA身份驗證器應用掃描二維碼並輸入\n"
-"            下面生成的代碼。"
+"請使用 privacyIDEA Authenticator 應用程式掃描 QR 碼，或在您的智慧型手機上點選"
+"<a href=\"{{ enrolledToken.pushurl.value }}\">此連結</a>。"
 
 #: components/token/views/token.enrolled.daypassword.html
 #: components/token/views/token.enrolled.hotp.html
@@ -2366,7 +2365,7 @@ msgid ""
 "Please scan the QR code with the privacyIDEA Authenticator app and enter\n"
 "      the generated code below."
 msgstr ""
-"請使用eduMFA身份驗證器應用掃描二維碼並輸入\n"
+"請使用 privacyIDEA Authenticator 應用程式掃描二維碼並輸入\n"
 "            下面生成的代碼。"
 
 #: components/login/views/login.html

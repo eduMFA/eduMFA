@@ -1069,7 +1069,7 @@ msgid ""
 "Authenticator in the Google Play Store."
 msgstr ""
 "如果選取此選項，則 HOTP、TOTP 和 Push 令牌的註冊頁面將包含一個 QR 碼，該 QR 碼將指向 Google Play "
-"商店中的eduMFA身份驗證器。"
+"商店中的 privacyIDEA Authenticator。"
 
 #: lib/policy.py
 #, fuzzy
@@ -1079,7 +1079,7 @@ msgid ""
 "Authenticator in the iOS App Store."
 msgstr ""
 "如果選取此選項，HOTP、TOTP 和 Push 令牌的註冊頁面將包含一個 QR 碼，該 QR 碼將指向 iOS App Store 中的 "
-"eduMFA 身份驗證器。"
+"privacyIDEA Authenticator。"
 
 #: lib/policy.py
 msgid ""
@@ -2079,7 +2079,7 @@ msgstr ""
 #: lib/tokens/totptoken.py
 #, fuzzy
 msgid "Enforce setting an app pin for the privacyIDEA Authenticator App"
-msgstr "強制為eduMFA 身份驗證器設置一個APP PIN"
+msgstr "強制為 privacyIDEA Authenticator 應用程式設置 PIN 碼"
 
 #: lib/tokens/daypasswordtoken.py
 #, fuzzy

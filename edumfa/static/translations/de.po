@@ -2298,15 +2298,13 @@ msgstr ""
 "eduMFA."
 
 #: components/token/views/token.enrolled.edupush.html
-#, fuzzy
 msgid ""
-"Please scan the QR code with the eduMFA Authenticator App or click\n"
+"Please scan the QR code with the eduPush app or click\n"
 "      <a href=\"{{ enrolledToken.pushurl.value }}\">this link</a> on your\n"
 "      smartphone."
 msgstr ""
-"Bitte scannen Sie den QR-Code mit der eduMFA Authenticator-App oder klicken "
-"Sie <a href=\"{{ enrolledToken.pushurl.value }}\">den Link</a> auf Ihrem "
-"Smartphone."
+"Bitte scannen Sie den QR-Code mit der eduPush-App oder klicken Sie <a "
+"href=\"{{ enrolledToken.pushurl.value }}\">den Link</a> auf Ihrem Smartphone."
 
 #: components/token/views/token.enrolled.push.html
 msgid ""
