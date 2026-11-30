@@ -12,7 +12,7 @@ import jwt
 from dateutil.tz import tzlocal
 from flask import Request, current_app, g, jsonify
 from passlib.hash import pbkdf2_sha512
-from testfixtures import log_capture
+from testfixtures import LogCapture, log_capture
 from werkzeug.test import EnvironBuilder
 
 from edumfa.api.lib.postpolicy import (
@@ -1483,6 +1483,38 @@ class PrePolicyDecoratorTestCase(MyApiTestCase):
             action=f"{ACTION.REMOTE_USER_TRUSTED_PROXIES}=192.168.0.1",
         )
         self.assertEqual(REMOTE_USER.ACTIVE, is_remote_user_allowed(req))
+
+        # If a policy has a condition which excludes the IP address, it will
+        # fall back to the current (until 3.0.0) default of trusting the header.
+        g.client_ip = "10.0.0.1"
+        set_policy(
+            name="proxies",
+            scope=SCOPE.WEBUI,
+            action=f"{ACTION.REMOTE_USER_TRUSTED_PROXIES}=10.0.0.1",
+            client="10.0.0.0/8, -10.0.0.1",
+        )
+        with LogCapture() as capture:
+            self.assertEqual(REMOTE_USER.ACTIVE, is_remote_user_allowed(header_req))
+        messages = [record.getMessage() for record in capture.records]
+        # check the logs to make sure this is due to the default applying
+        self.assertTrue(
+            any(
+                "Trusting Remote-User HTTP header as authentication source "
+                "without configured 'remote_user_trusted_proxies' policy. "
+                "This will stop working in eduMFA 3.0.0." in m
+                for m in messages
+            ),
+            messages,
+        )
+        # ... and not due to the excluded policy
+        self.assertFalse(
+            any(
+                "Trusting the Remote-User header from peer '10.0.0.1' "
+                "according to policy 'proxies'." in m
+                for m in messages
+            ),
+            messages,
+        )
 
         delete_policy("proxies")
         delete_policy("ruser")
