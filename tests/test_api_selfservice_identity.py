@@ -1,13 +1,14 @@
 from unittest.mock import patch
 
 from edumfa.lib.error import UserError
+from edumfa.lib.policy import ACTION, SCOPE, delete_policy, set_policy
 from edumfa.lib.token import init_token, remove_token
 from edumfa.lib.user import User
 
 from .base import MyApiTestCase
 
 
-class TokenIdentityTestCase(MyApiTestCase):
+class SelfServiceIdentityTestCase(MyApiTestCase):
     serial = "SELF-SERVICE-IDENTITY"
 
     def setUp(self) -> None:
@@ -51,3 +52,49 @@ class TokenIdentityTestCase(MyApiTestCase):
                 )
                 self.assertEqual(response.status_code, 401, response.data)
                 get_token_owner.assert_not_called()
+
+    def test_audit_uses_the_session_resolver_for_visibility_policies(self) -> None:
+        policy = "selfservice_audit_visibility"
+        set_policy(
+            policy,
+            scope=SCOPE.USER,
+            action=[ACTION.AUDIT, f"{ACTION.HIDE_AUDIT_COLUMNS}=client"],
+            resolver=self.resolvername1,
+        )
+        self.addCleanup(delete_policy, policy)
+
+        response = self.app.test_client().get(
+            "/audit/",
+            query_string={"resolver": "retired-resolver"},
+            headers={"Authorization": self.at_user},
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        audit = response.get_json()["result"]["value"]
+        self.assertNotIn("client", audit["auditcolumns"])
+        self.assertTrue(audit["auditdata"])
+        for entry in audit["auditdata"]:
+            self.assertEqual(entry["user"], "selfservice")
+            self.assertEqual(entry["resolver"], self.resolvername1)
+            self.assertNotIn("client", entry)
+
+    def test_system_lookups_use_the_session_resolver_for_policies(self) -> None:
+        policy = "selfservice_enrollment_lookups"
+        set_policy(
+            policy,
+            scope=SCOPE.USER,
+            action=["enrollRADIUS", "enrollCERTIFICATE"],
+            resolver=self.resolvername1,
+        )
+        self.addCleanup(delete_policy, policy)
+
+        for endpoint in ("/system/names/radius", "/system/names/caconnector"):
+            with self.subTest(endpoint=endpoint):
+                response = self.app.test_client().get(
+                    endpoint,
+                    query_string={"resolver": "retired-resolver"},
+                    headers={"Authorization": self.at_user},
+                )
+
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertTrue(response.get_json()["result"]["status"])
