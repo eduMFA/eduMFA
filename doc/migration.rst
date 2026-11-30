@@ -59,11 +59,11 @@ If automatic migration fails, apply the equivalent SQL changes as a last resort.
 - First, make sure that you're on the correct database version.
 
   - ``edumfa-manage db -d /opt/edumfa/lib/edumfa/migrations current`` [1]_
-    should return ``5cb310101a1f``.
+    should return ``5cb310101a1f`` [2]_.
   - Alternatively, you can just look at the single row in the
     ``alembic_version`` table. It should have the same value.
-  - Only continue if this is the case! If not, update your database to that
-    version [2]_.
+  - Only attempt the following manual SQL steps if that is the case. If it
+    differs, stop and investigate.
 
 - Rename table ``pidea_audit`` to ``mfa_audit``.
 - Rename table ``privacyideaserver`` to ``edumfaserver``.
@@ -82,11 +82,14 @@ If automatic migration fails, apply the equivalent SQL changes as a last resort.
   ``edumfaserver_write``.
 - In ``smsgateway.providermodule``, replace ``privacyidea.`` with ``edumfa.``.
 
+
 After that, make sure to stamp the database to the version which is already
 migrated:
 ``edumfa-manage db -d /opt/edumfa/lib/edumfa/migrations stamp 0d011e94a8e8``.
 This tells eduMFA that the migration from privacyIDEA to eduMFA has already
-happened.
+happened. **Before stamping**, double check to make sure sure all the changes
+listed above have been complete. Otherwise you risk strange issues in the
+future.
 
 Now run the rest of the database upgrade operations to update to the current
 eduMFA version:
