@@ -1552,7 +1552,7 @@ def get_remote_user(req: Request) -> str | None:
         except (AddrFormatError, ValueError):
             log.warning(
                 f"Cannot verify the Remote-User header: invalid or missing "
-                f"peer address {peer}. Ignoring the header."
+                f"peer address {peer!r}. Ignoring the header."
             )
             return None
         for value, policy_names in proxies.items():
@@ -1561,19 +1561,19 @@ def get_remote_user(req: Request) -> str | None:
                 try:
                     if IPAddress(ip) == peer_ip:
                         log.debug(
-                            f"Trusting the Remote-User header from peer {peer} "
-                            f"according to policy {policy_name}."
+                            f"Trusting the Remote-User header from peer {peer!r} "
+                            f"according to policy {policy_name!r}."
                         )
                         return header
                 except (AddrFormatError, ValueError):
                     log.error(
-                        f"Invalid entry '{ip}' in policy '{policy_name}', ignoring it."
+                        f"Invalid entry {ip!r} in policy {policy_name!r}, ignoring it."
                     )
         return None
     # TODO: return None instead starting eduMFA 3.0.0
     log.warning(
         "Trusting Remote-User HTTP header as authentication source without "
-        f"configured {ACTION.REMOTE_USER_TRUSTED_PROXIES} policy. This will "
+        f"configured {ACTION.REMOTE_USER_TRUSTED_PROXIES!r} policy. This will "
         "stop working in eduMFA 3.0.0."
     )
     return header
