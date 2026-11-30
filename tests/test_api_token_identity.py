@@ -1,0 +1,53 @@
+from unittest.mock import patch
+
+from edumfa.lib.error import UserError
+from edumfa.lib.token import init_token, remove_token
+from edumfa.lib.user import User
+
+from .base import MyApiTestCase
+
+
+class TokenIdentityTestCase(MyApiTestCase):
+    serial = "SELF-SERVICE-IDENTITY"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.setUp_user_realms()
+        self.authenticate_selfservice_user()
+        init_token(
+            {"serial": self.serial, "type": "spass"},
+            user=User("selfservice", self.realm1),
+        )
+        self.addCleanup(remove_token, self.serial)
+
+    def test_own_tokens_use_the_session_resolver(self) -> None:
+        response = self.app.test_client().get(
+            "/token/",
+            query_string={"resolver": "retired-resolver"},
+            headers={"Authorization": self.at_user},
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        tokens = response.get_json()["result"]["value"]["tokens"]
+        self.assertEqual([token["serial"] for token in tokens], [self.serial])
+
+    def test_token_access_requires_a_resolved_session_user(self) -> None:
+        missing_user = User("missing-user", self.realm1, resolver=self.resolvername1)
+        self.assertEqual(missing_user.uid, "")
+        for lookup_error in (None, UserError("User store unavailable")):
+            with (
+                self.subTest(lookup_error=lookup_error),
+                patch(
+                    "edumfa.api.before_after.get_user_from_param",
+                    return_value=missing_user,
+                    side_effect=lookup_error,
+                ),
+                patch("edumfa.api.before_after.get_token_owner") as get_token_owner,
+            ):
+                response = self.app.test_client().get(
+                    "/token/",
+                    query_string={"serial": self.serial},
+                    headers={"Authorization": self.at_user},
+                )
+                self.assertEqual(response.status_code, 401, response.data)
+                get_token_owner.assert_not_called()
