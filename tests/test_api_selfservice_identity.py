@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from edumfa.lib.error import UserError
 from edumfa.lib.policy import ACTION, SCOPE, delete_policy, set_policy
-from edumfa.lib.token import init_token, remove_token
+from edumfa.lib.token import get_one_token, init_token, remove_token
 from edumfa.lib.user import User
 
 from .base import MyApiTestCase
@@ -31,6 +31,24 @@ class SelfServiceIdentityTestCase(MyApiTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         tokens = response.get_json()["result"]["value"]["tokens"]
         self.assertEqual([token["serial"] for token in tokens], [self.serial])
+
+    def test_own_token_update_ignores_a_bogus_resolver(self) -> None:
+        description = "Updated by token owner"
+        response = self.app.test_client().post(
+            "/token/description",
+            data={
+                "serial": self.serial,
+                "description": description,
+                "resolver": "nonexistent-resolver",
+            },
+            headers={"Authorization": self.at_user},
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.get_json()["result"]["value"], 1)
+        self.assertEqual(
+            get_one_token(serial=self.serial).token.description, description
+        )
 
     def test_token_access_requires_a_resolved_session_user(self) -> None:
         missing_user = User("missing-user", self.realm1, resolver=self.resolvername1)
