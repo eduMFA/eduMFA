@@ -83,13 +83,11 @@ If automatic migration fails, apply the equivalent SQL changes as a last resort.
 - In ``smsgateway.providermodule``, replace ``privacyidea.`` with ``edumfa.``.
 
 
-After that, make sure to stamp the database to the version which is already
-migrated:
+Before stamping, check that all the changes listed above are complete. Then
+stamp the database to mark the migration as complete:
 ``edumfa-manage db -d /opt/edumfa/lib/edumfa/migrations stamp 0d011e94a8e8``.
 This tells eduMFA that the migration from privacyIDEA to eduMFA has already
-happened. **Before stamping**, double check to make sure sure all the changes
-listed above have been complete. Otherwise you risk strange issues in the
-future.
+happened.
 
 Now run the rest of the database upgrade operations to update to the current
 eduMFA version:
