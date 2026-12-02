@@ -78,12 +78,12 @@ def str_to_float(data: str, option: str) -> float:
     :raises ValueError: If the content of the string is not a float or negative.
     """
     try:
-        data = float(data)
+        value = float(data)
     except ValueError:
         raise ValueError(f"{option!r} is not a float.")
-    if data < 0:
+    if value < 0:
         raise ValueError(f"{option!r} must be non-negative.")
-    return data
+    return value
 
 
 SQLALCHEMY_DATABASE_URI = f"{get_var('DB_DRIVER')}://{get_var('DB_USER')}:{get_var('DB_PASSWORD')}@{get_var('DB_HOSTNAME')}/{get_var('DB_DATABASE')}"
