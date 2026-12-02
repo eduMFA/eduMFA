@@ -2341,11 +2341,11 @@ msgstr ""
 
 #: components/token/views/token.enrolled.edupush.html
 msgid ""
-"Please scan the QR code with the eduPush app or click\n"
+"Please scan the QR code with the eduMFA Push app or click\n"
 "      <a href=\"{{ enrolledToken.pushurl.value }}\">this link</a> on your\n"
 "      smartphone."
 msgstr ""
-"請使用 eduPush 應用程式掃描 QR 碼，或在您的智慧型手機上點選<a "
+"請使用 eduMFA Push 應用程式掃描 QR 碼，或在您的智慧型手機上點選<a "
 "href=\"{{ enrolledToken.pushurl.value }}\">此連結</a>。"
 
 #: components/token/views/token.enrolled.push.html

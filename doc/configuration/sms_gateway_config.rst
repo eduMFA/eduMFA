@@ -29,7 +29,7 @@ via the Google Firebase service and this is used for :ref:`edupush_token` and :r
 
 
 You can get the necessary *JSON config file*, from your Firebase console.
-The EduPush app uses a Firebase project managed by the GWDG.
+The eduMFA Push app uses a Firebase project managed by the GWDG.
 See :ref:`edupush_token` for download links.
 You need to get in touch through support@gwdg.de with them, to receive a JSON config file for accessing the project.
 

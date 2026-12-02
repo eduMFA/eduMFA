@@ -2354,11 +2354,11 @@ msgstr ""
 #: components/token/views/token.enrolled.edupush.html
 #, fuzzy
 msgid ""
-"Please scan the QR code with the eduPush app or click\n"
+"Please scan the QR code with the eduMFA Push app or click\n"
 "      <a href=\"{{ enrolledToken.pushurl.value }}\">this link</a> on your\n"
 "      smartphone."
 msgstr ""
-"Scan de QR-code met de eduPush-app \n"
+"Scan de QR-code met de app eduMFA Push \n"
 "of klik op <a href=\"{{ enrolledToken.pushurl.value }}\">deze link</a> op "
 "uw \n"
 "smartphone."

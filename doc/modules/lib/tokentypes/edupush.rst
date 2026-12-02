@@ -1,7 +1,7 @@
 .. _code_edupush_token:
 
-eduPUSH Token
-~~~~~~~~~~
+eduPush Token
+~~~~~~~~~~~~~
 
 .. autoclass:: edumfa.lib.tokens.pushtoken.PushTokenClass
    :members:

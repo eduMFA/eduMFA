@@ -21,7 +21,7 @@ eduMFA 2.X.Y (unreleased)
 Changes
 ~~~~~~~
 
-- The Web UI and documentation now point users to the eduPush app for
+- The Web UI and documentation now point users to the eduMFA Push app for
   :ref:`edupush_token` enrollment.
 - The credential id of WebAuthn tokens is no longer stored encrypted. It is
   public information that is sent to the client with every authentication

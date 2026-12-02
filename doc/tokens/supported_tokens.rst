@@ -63,7 +63,7 @@ Smartphone Apps
 **Aegis Authenticator**. An open source :ref:`totp_token` and :ref:`hotp_token`
 app for Android.
 
-**eduPush**. The eduMFA app for enrolling and using :ref:`edupush_token` tokens
+**eduMFA Push**. The app for enrolling and using :ref:`eduPush tokens <edupush_token>`
 on Android and iOS.
 
 **FreeOTP**. eduMFA is known to work well with the FreeOTP app. The
