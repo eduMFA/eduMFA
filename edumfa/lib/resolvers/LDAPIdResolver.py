@@ -312,16 +312,6 @@ class IdResolver(UserIdResolver):
         )
         log.info(f"Setting system wide POOLING_LOOP_TIMEOUT to {pooling_loop_timeout}.")
         ldap3.set_config_parameter("POOLING_LOOP_TIMEOUT", pooling_loop_timeout)
-        # The number of seconds the restartable strategy waits before retrying a
-        # failed operation (e.g. after the server closed an idle connection).
-        # ldap3 defaults this to 2 seconds.
-        restartable_sleeptime = get_app_config_value(
-            "EDUMFA_LDAP_RESTARTABLE_SLEEPTIME", 2
-        )
-        log.info(
-            f"Setting system wide RESTARTABLE_SLEEPTIME to {restartable_sleeptime}."
-        )
-        ldap3.set_config_parameter("RESTARTABLE_SLEEPTIME", restartable_sleeptime)
 
     def checkPass(self, uid, password):
         """
@@ -1450,6 +1440,14 @@ class IdResolver(UserIdResolver):
         else:
             raise Exception(f"Authtype {authtype} not supported")
 
+        # ldap3 reads this process-wide setting when it creates the restartable strategy.
+        restartable_sleeptime = get_app_config_value(
+            "EDUMFA_LDAP_RESTARTABLE_SLEEPTIME", 2
+        )
+        log.debug(
+            f"Setting ldap3 RESTARTABLE_SLEEPTIME to {restartable_sleeptime} seconds for this process."
+        )
+        ldap3.set_config_parameter("RESTARTABLE_SLEEPTIME", restartable_sleeptime)
         l = ldap3.Connection(server, **conn_opts)
         if start_tls:
             l.open(read_server_info=False)
