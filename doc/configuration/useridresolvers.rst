@@ -162,14 +162,13 @@ integer in seconds in the :ref:`cfgfile`.
 If no reachable server could be found after the number of rounds specified in the *retry rounds*,
 the request fails.
 
-The resolver uses the *restartable* connection strategy, which transparently
-re-establishes (potentially to the next server in the pool) a connection that
-was closed by the server (for example, when an LDAP server drops idle standby
-connections after a few minutes). Before retrying a request, ldap3 sleeps for a
-fixed interval, defaulting system wide to 2 seconds. On the next request this
-adds a noticeable delay while the connection is rebuilt. This interval can be
-changed by setting ``EDUMFA_LDAP_RESTARTABLE_SLEEPTIME`` to a number of seconds
-(a float such as ``0.1`` is allowed) in the :ref:`cfgfile`.
+The resolver uses ldap3's *restartable* connection strategy. After an LDAP
+connection failure, such as when a server closes an idle connection, ldap3
+waits 2 seconds by default before retrying the operation. The retry may connect
+to the next server in the pool. Set ``EDUMFA_LDAP_RESTARTABLE_SLEEPTIME`` in the
+:ref:`cfgfile` to change this delay for all LDAP resolvers in the same eduMFA
+process. Fractional seconds are supported, for example ``0.1``. Set the delay
+to ``0`` to retry without waiting.
 
 By default, knowledge about unavailable pool servers is not persisted between requests.
 Consequently, a new request may retry to reach unavailable servers, even though the *skip timeout*
