@@ -184,8 +184,7 @@ optional are required for eduMFA to work.
 - SQLALCHEMY_ENGINE_OPTIONS: a string containing a Python dictionary with SQLAlchemy engine options, see :ref:`cfgfile` (optional)
 - EDUMFA_AUDIT_SQL_OPTIONS: a string containing a Python dictionary with SQLAlchemy engine options for your audit database, see :ref:`cfgfile` (optional)
 - EDUMFA_LDAP_POOLING_LOOP_TIMEOUT sets how many seconds ldap3 waits after a server pool round
-  finds no reachable server. This setting is optional, accepts a non-negative integer, and
-  defaults to ``10``. See :ref:`ldap_server_pools`.
+  finds no reachable server. This setting is optional and defaults to ``10``. See :ref:`ldap_server_pools`.
 - EDUMFA_LDAP_RESTARTABLE_SLEEPTIME controls the delay in seconds before ldap3 retries an LDAP operation after a connection failure.
   The setting is optional, defaults to ``2.0``, and accepts fractional seconds. Set it to ``0`` to retry without waiting. See :ref:`ldap_server_pools`.
 - EDUMFA_CSS: URL of custom css stylesheet (optional)
