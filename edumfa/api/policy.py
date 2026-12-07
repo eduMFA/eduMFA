@@ -208,7 +208,7 @@ def set_policy_api(name=None):
 
     # Validate admin realms and eduMFA nodes here, because the allowed values need to be read
     # from the config file (avoid flask imports on lib level)
-    valid_admin_realms = current_app.config.get("SUPERUSER_REALM", [])
+    valid_admin_realms = [realm.lower() for realm in current_app.config.get("SUPERUSER_REALM", [])]
     validate_values(admin_realm, valid_admin_realms, "Admin Realms")
     validate_values(edumfanode, get_edumfa_nodes(), "Nodes")
 

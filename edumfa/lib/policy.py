@@ -1277,6 +1277,8 @@ def remove_wildcards_and_negations(value_list: list[str]) -> list[str]:
         if value == "*" or value == "":
             # Wildcard is allowed
             continue
+        elif not isinstance(value, str):
+            raise ParameterError("Policy values must be strings!")
         elif value[0] in ("!", "-"):
             # remove leading negation characters
             value = value[1:]
@@ -1305,7 +1307,7 @@ def validate_actions(scope: str, action: str | dict) -> bool:
         # This is similarly implemented in models.py in Policy.get(), but with the actual code structure there is no
         # possibility to use the same function without mixing up the layers
         action_keys = [
-            x.strip().split("=", 1)[0] for x in re.split(r"(?<!\\),", action or "")
+            x.strip().split("=", 1)[0] for x in action.split(",")
         ]
     else:
         raise ParameterError(
