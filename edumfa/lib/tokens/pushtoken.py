@@ -291,7 +291,7 @@ class PushTokenClass(TokenClass):
 
             enrollment_credential=<hex nonce>
             serial=<token serial>
-            fbtoken=<Firebase token>
+            fid=<Firebase Installation ID>
             pubkey=<public key>
 
     For more information see:
@@ -306,6 +306,7 @@ class PushTokenClass(TokenClass):
         AUTHENTICATIONMODE.OUTOFBAND,
     ]
     client_mode = CLIENTMODE.POLL
+    _allow_fbtoken_enrollment = False
     # If the token is enrollable via multichallenge
     is_multichallenge_enrollable = True
 
@@ -564,7 +565,7 @@ class PushTokenClass(TokenClass):
             ``param`` contains:
 
             - ``serial``
-            - ``fbtoken`` or ``fid``
+            - ``fid`` (or ``fbtoken`` for legacy PUSH or polling-only enrollment)
             - ``pubkey``
 
         :param param: dict of initialization parameters
@@ -597,6 +598,11 @@ class PushTokenClass(TokenClass):
                     raise ParameterError(
                         "Provide a non-empty 'fid' or 'fbtoken', not both."
                     )
+            elif not self._allow_fbtoken_enrollment and not (
+                upd_param["fbtoken"] == ""
+                and self.get_tokeninfo(self.PUSH_ACTION.FIREBASE_CONFIG) == POLL_ONLY
+            ):
+                raise ParameterError("eduPUSH enrollment requires a non-empty 'fid'.")
             self.del_tokeninfo("enrollment_credential")
             self.token.rollout_state = "enrolled"
             self.token.active = True
@@ -1066,7 +1072,7 @@ class PushTokenClass(TokenClass):
               Host: https://youredumfaserver
 
               serial=<token serial>
-              fbtoken=<Firebase token>
+              fid=<Firebase Installation ID>
               pubkey=<public key>
 
         - It is also used when the smartphone sends the signed response

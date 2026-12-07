@@ -15,6 +15,7 @@ from edumfa.lib.smsprovider.SMSProvider import delete_smsgateway, set_smsgateway
 from edumfa.lib.token import get_tokens, init_token, remove_token
 from edumfa.lib.tokens.legacypushtoken import LegacyPushTokenClass
 from edumfa.lib.tokens.pushtoken import (
+    FIREBASE_FID,
     POLL_ONLY,
     PRIVATE_KEY_SERVER,
     PUBLIC_KEY_SERVER,
@@ -602,7 +603,7 @@ class TtypeEduPushAPITestCase(MyApiTestCase):
             data={
                 "serial": "wrongserial",
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fbtoken": "firebaseT",
+                "fid": "firebase-installation-id",
             },
         ):
             res = self.app.full_dispatch_request()
@@ -622,7 +623,7 @@ class TtypeEduPushAPITestCase(MyApiTestCase):
             data={
                 "serial": serial,
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fbtoken": "firebaseT",
+                "fid": "firebase-installation-id",
                 "enrollment_credential": "WRonG",
             },
         ):
@@ -644,7 +645,7 @@ class TtypeEduPushAPITestCase(MyApiTestCase):
                 "enrollment_credential": enrollment_credential,
                 "serial": serial,
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fbtoken": "firebaseT",
+                "fid": "firebase-installation-id",
             },
         ):
             res = self.app.full_dispatch_request()
@@ -672,7 +673,7 @@ class TtypeEduPushAPITestCase(MyApiTestCase):
                 tokeninfo.get("public_key_smartphone"),
                 self.smartphone_public_key_pem_urlsafe,
             )
-            self.assertEqual(tokeninfo.get("firebase_token"), "firebaseT")
+            self.assertEqual(tokeninfo.get(FIREBASE_FID), "firebase-installation-id")
             self.assertEqual(
                 tokeninfo.get("public_key_server")
                 .strip()
