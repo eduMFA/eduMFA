@@ -598,6 +598,40 @@ class APIPolicyTestCase(MyApiTestCase):
             self.assertTrue(res.status_code == 200, res)
         delete_policy("pol1adminuser")
 
+        # Set an invalid eduMFA node throws ParameterError
+        with self.app.test_request_context(
+            "/policy/pol1node",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "edumfanode": "invalid_node",
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(400, res.status_code)
+            self.assertEqual(905, res.json["result"]["error"]["code"])
+
+        # Set a valid eduMFA node ("Node1" is defined in the testing config)
+        with self.app.test_request_context(
+            "/policy/pol1node",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "edumfanode": "Node1",
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertTrue(res.status_code == 200, res)
+        delete_policy("pol1node")
+
         # Set a policy for the user testadmin
         with self.app.test_request_context(
             "/policy/pol1adminuser",
