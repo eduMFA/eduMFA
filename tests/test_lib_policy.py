@@ -32,9 +32,11 @@ from edumfa.lib.policy import (
     get_allowed_custom_attributes,
     get_static_policy_definitions,
     import_policies,
+    remove_wildcards_and_negations,
     set_policy,
     set_policy_conditions,
     validate_actions,
+    validate_values,
 )
 from edumfa.lib.realm import delete_realm, get_realms, set_realm
 from edumfa.lib.resolver import delete_resolver, get_resolver_list, save_resolver
@@ -2981,6 +2983,12 @@ class PolicyTestCase(MyTestCase):
             "Must be a string or a dictionary.", exception.exception.message
         )
 
+        # Non-string action dict keys raise a ParameterError instead of crashing
+        with self.assertRaises(ParameterError):
+            validate_actions(SCOPE.ADMIN, {1: "some value"})
+        with self.assertRaises(ParameterError):
+            validate_actions(SCOPE.ADMIN, {None: "some value"})
+
         # Use wildcard
         self.assertTrue(validate_actions(SCOPE.ADMIN, "*"))
 
@@ -3050,6 +3058,16 @@ class PolicyTestCase(MyTestCase):
             scope=SCOPE.ADMIN,
             realm={self.realm1, self.realm2},
         )
+
+        # Non-string entries in the realm list raise a ParameterError instead of crashing
+        for invalid_entry in (123, None, True, {"name": self.realm1}):
+            self.assertRaises(
+                ParameterError,
+                set_policy,
+                name="test",
+                scope=SCOPE.ADMIN,
+                realm=[self.realm1, invalid_entry],
+            )
 
         # Undefined Realm
         with self.assertRaises(ParameterError) as exception:
@@ -3152,6 +3170,29 @@ class PolicyTestCase(MyTestCase):
         self.assertIn("invalid", exception.exception.message)
 
         delete_policy("test")
+
+    def test_54_remove_wildcards_and_negations(self):
+        # Wildcards, empty strings and leading negations are removed from string lists
+        self.assertEqual(
+            remove_wildcards_and_negations(["a", "*", "", "!b", "-c", "d"]),
+            ["a", "b", "c", "d"],
+        )
+        self.assertEqual(remove_wildcards_and_negations([]), [])
+
+        # Non-string entries raise a ParameterError instead of a TypeError/KeyError
+        for invalid_entry in (123, None, True, {"a": 1}, ["a"]):
+            self.assertRaises(
+                ParameterError,
+                remove_wildcards_and_negations,
+                ["a", invalid_entry],
+            )
+
+        # validate_values rejects non-string list entries with a ParameterError
+        self.assertTrue(validate_values(["x", "y"], ["x", "y", "z"], "test"))
+        for invalid_entry in (123, None, {"a": 1}):
+            self.assertRaises(
+                ParameterError, validate_values, ["x", invalid_entry], ["x"], "test"
+            )
 
 
 class PolicyConditionClassTestCase(MyTestCase):

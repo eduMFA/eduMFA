@@ -753,6 +753,38 @@ class APIPolicyTestCase(MyApiTestCase):
                 {"code": 302, "message": "ERR302: Invalid client definition!"},
             )
 
+    def test_06_set_policy_non_string_value(self):
+        self.setUp_user_realms()
+        # A non-string entry in the realm list must yield a 400 error, not a 500
+        with self.app.test_request_context(
+            "/policy/pol1",
+            method="POST",
+            json={
+                "action": ACTION.NODETAILFAIL,
+                "scope": SCOPE.AUTHZ,
+                "realm": [self.realm1, 123],
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(res.status_code, 400, res)
+            self.assertFalse(res.json["result"]["status"])
+
+        # same for a null entry
+        with self.app.test_request_context(
+            "/policy/pol1",
+            method="POST",
+            json={
+                "action": ACTION.NODETAILFAIL,
+                "scope": SCOPE.AUTHZ,
+                "realm": [self.realm1, None],
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(res.status_code, 400, res)
+            self.assertFalse(res.json["result"]["status"])
+
 
 class APIPolicyConditionTestCase(MyApiTestCase):
     def setUp(self):
