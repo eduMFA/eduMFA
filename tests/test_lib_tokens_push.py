@@ -1832,7 +1832,7 @@ class EduPushTokenTestCase(MyTestCase):
         ):
             token.create_challenge(options={"g": g})
             fid = "c123456789012345678901"
-            timestamp = datetime.now(timezone.utc).isoformat()
+            timestamp = datetime.now().astimezone().isoformat()
             sign_data = json.dumps(
                 ["update_firebase_installation", serial, fid, timestamp],
                 separators=(",", ":"),
