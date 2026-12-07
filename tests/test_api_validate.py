@@ -5047,7 +5047,7 @@ class MultiChallege(MyApiTestCase):
                 "enrollment_credential": enrollment_credential,
                 "serial": serial,
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fid": "firebase-installation-id",
+                "fbtoken": "firebaseT",
             },
         ):
             res = self.app.full_dispatch_request()

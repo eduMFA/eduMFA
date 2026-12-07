@@ -64,9 +64,9 @@ Step 2
 ......
 
 The smartphone sends its public key, serial number and enrollment credential
-to ``POST /ttype/edupush``, along with a registered Firebase
-Installation ID (``fid``). In polling-only mode, the app can send an empty
-``fbtoken`` because it does not register for push delivery.
+to ``POST /ttype/edupush``, along with either a registered Firebase
+Installation ID (``fid``) or an FCM registration token (``fbtoken``).
+If the token already has a FID, re-enrollment requires a FID.
 
 The server returns its public key for this token.
 

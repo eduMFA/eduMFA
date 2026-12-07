@@ -1997,11 +1997,11 @@ class EduPushTokenTestCase(MyTestCase):
             {
                 "enrollment_credential": enrollment_credential,
                 "serial": self.serial1,
-                "fid": "firebase-installation-id",
+                "fbtoken": "firebasetoken",
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
             }
         )
-        self.assertEqual(token.get_tokeninfo(FIREBASE_FID), "firebase-installation-id")
+        self.assertEqual(token.get_tokeninfo("firebase_token"), "firebasetoken")
         self.assertEqual(
             token.get_tokeninfo("public_key_smartphone"),
             self.smartphone_public_key_pem_urlsafe,
@@ -3152,7 +3152,7 @@ class EduPushTokenTestCase(MyTestCase):
             "enrollment_credential": tok.get_tokeninfo("enrollment_credential"),
             "serial": serial,
             "pubkey": self.smartphone_public_key_pem_urlsafe,
-            "fid": "firebase-installation-id",
+            "fbtoken": "firebaseT",
         }
         res = PushTokenClass.api_endpoint(req, g)
         self.assertEqual(res[0], "json", res)
@@ -3164,8 +3164,23 @@ class EduPushTokenTestCase(MyTestCase):
 
     def test_11_api_endpoint_update_fbtoken(self):
         g = FakeFlaskG()
-        tok = self._create_push_token()
+        # create a push token
+        tparams = {"type": "edupush", "genkey": 1}
+        tparams.update(FB_CONFIG_VALS)
+        tok = init_token(param=tparams)
         serial = tok.get_serial()
+
+        # Run enrollment step 2
+        tok.update(
+            {
+                "enrollment_credential": tok.get_tokeninfo("enrollment_credential"),
+                "serial": serial,
+                "fbtoken": "firebasetoken1",
+                "pubkey": self.smartphone_public_key_pem_urlsafe,
+            }
+        )
+        self.assertEqual(tok.token.get("rollout_state"), "enrolled", tok)
+        self.assertEqual(tok.get_tokeninfo("firebase_token"), "firebasetoken1", tok)
 
         req_data = {
             "new_fb_token": "firebasetoken2",

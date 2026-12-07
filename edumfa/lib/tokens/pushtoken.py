@@ -291,7 +291,7 @@ class PushTokenClass(TokenClass):
 
             enrollment_credential=<hex nonce>
             serial=<token serial>
-            fid=<Firebase Installation ID>
+            fbtoken=<Firebase token>
             pubkey=<public key>
 
     For more information see:
@@ -306,7 +306,6 @@ class PushTokenClass(TokenClass):
         AUTHENTICATIONMODE.OUTOFBAND,
     ]
     client_mode = CLIENTMODE.POLL
-    _allow_fbtoken_enrollment = False
     # If the token is enrollable via multichallenge
     is_multichallenge_enrollable = True
 
@@ -565,7 +564,7 @@ class PushTokenClass(TokenClass):
             ``param`` contains:
 
             - ``serial``
-            - ``fid`` (or ``fbtoken`` for legacy PUSH or polling-only enrollment)
+            - ``fbtoken`` or ``fid``
             - ``pubkey``
 
         :param param: dict of initialization parameters
@@ -598,11 +597,8 @@ class PushTokenClass(TokenClass):
                     raise ParameterError(
                         "Provide a non-empty 'fid' or 'fbtoken', not both."
                     )
-            elif not self._allow_fbtoken_enrollment and not (
-                upd_param["fbtoken"] == ""
-                and self.get_tokeninfo(self.PUSH_ACTION.FIREBASE_CONFIG) == POLL_ONLY
-            ):
-                raise ParameterError("eduPUSH enrollment requires a non-empty 'fid'.")
+            elif self.get_tokeninfo(FIREBASE_FID):
+                raise ParameterError("Re-enrollment requires a 'fid' for this token.")
             self.del_tokeninfo("enrollment_credential")
             self.token.rollout_state = "enrolled"
             self.token.active = True
@@ -612,7 +608,6 @@ class PushTokenClass(TokenClass):
                 self.del_tokeninfo(FIREBASE_TOKEN)
             else:
                 self.add_tokeninfo(FIREBASE_TOKEN, upd_param.get("fbtoken"))
-                self.del_tokeninfo(FIREBASE_FID)
             # create a keypair for the server side.
             pub_key, priv_key = generate_keypair(4096)
             self.add_tokeninfo(PUBLIC_KEY_SERVER, pub_key)
@@ -1072,7 +1067,7 @@ class PushTokenClass(TokenClass):
               Host: https://youredumfaserver
 
               serial=<token serial>
-              fid=<Firebase Installation ID>
+              fbtoken=<Firebase token>
               pubkey=<public key>
 
         - It is also used when the smartphone sends the signed response

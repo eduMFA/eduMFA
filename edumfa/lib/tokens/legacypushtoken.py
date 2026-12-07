@@ -68,8 +68,6 @@ class LegacyPushTokenClass(PushTokenClass):
     - https://github.com/privacyidea/privacyidea/wiki/concept%3A-PushToken
     """
 
-    _allow_fbtoken_enrollment = True
-
     def __init__(self, db_token):
         TokenClass.__init__(self, db_token)
         self.set_type("push")

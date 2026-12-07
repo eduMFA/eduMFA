@@ -676,17 +676,9 @@ class EduPushAPITestCase(MyApiTestCase):
             "serial": serial,
             "enrollment_credential": token.get_tokeninfo("enrollment_credential"),
             "pubkey": self.smartphone_public_key_pem_urlsafe,
+            "fid": "c123456789012345678901",
         }
-        previous_fid = "previous-installation-id"
-        token.add_tokeninfo(FIREBASE_FID, previous_fid)
         client = self.app.test_client()
-        response = client.post(
-            "/ttype/edupush",
-            json={**enrollment, "fbtoken": "registration-token"},
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(token.get_tokeninfo(FIREBASE_FID), previous_fid)
-        enrollment["fid"] = "c123456789012345678901"
         response = client.post(
             "/ttype/edupush", json={**enrollment, "fbtoken": "registration-token"}
         )
@@ -695,6 +687,23 @@ class EduPushAPITestCase(MyApiTestCase):
         self.assertTrue(response.json["result"]["value"], response.json)
         self.assertEqual(token.get_tokeninfo(FIREBASE_FID), enrollment["fid"])
         self.assertIsNone(token.get_tokeninfo("firebase_token"))
+
+        previous_fid = enrollment.pop("fid")
+        token.update({"genkey": 1, "rollover": True})
+        enrollment["enrollment_credential"] = token.get_tokeninfo(
+            "enrollment_credential"
+        )
+        response = client.post(
+            "/ttype/edupush", json={**enrollment, "fbtoken": "registration-token"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(token.get_tokeninfo(FIREBASE_FID), previous_fid)
+        self.assertIsNone(token.get_tokeninfo("firebase_token"))
+
+        enrollment["fid"] = "d123456789012345678901"
+        response = client.post("/ttype/edupush", json=enrollment)
+        self.assertTrue(response.json["result"]["value"], response.json)
+        self.assertEqual(token.get_tokeninfo(FIREBASE_FID), enrollment["fid"])
 
     def test_00_create_realms(self):
         self.setUp_user_realms()
@@ -763,7 +772,7 @@ class EduPushAPITestCase(MyApiTestCase):
                 "enrollment_credential": enrollment_credential,
                 "serial": serial,
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fid": "firebase-installation-id",
+                "fbtoken": "firebaseT",
             },
         ):
             res = self.app.full_dispatch_request()
@@ -791,7 +800,7 @@ class EduPushAPITestCase(MyApiTestCase):
                 tokeninfo.get("public_key_smartphone"),
                 self.smartphone_public_key_pem_urlsafe,
             )
-            self.assertEqual(tokeninfo.get(FIREBASE_FID), "firebase-installation-id")
+            self.assertEqual(tokeninfo.get("firebase_token"), "firebaseT")
             self.assertEqual(
                 tokeninfo.get("public_key_server")
                 .strip()
@@ -903,7 +912,7 @@ class EduPushAPITestCase(MyApiTestCase):
                 "enrollment_credential": enrollment_credential,
                 "serial": serial,
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fid": "firebase-installation-id",
+                "fbtoken": "firebaseT",
             },
         ):
             res = self.app.full_dispatch_request()
@@ -931,7 +940,7 @@ class EduPushAPITestCase(MyApiTestCase):
                 tokeninfo.get("public_key_smartphone"),
                 self.smartphone_public_key_pem_urlsafe,
             )
-            self.assertEqual(tokeninfo.get(FIREBASE_FID), "firebase-installation-id")
+            self.assertEqual(tokeninfo.get("firebase_token"), "firebaseT")
             self.assertEqual(
                 tokeninfo.get("public_key_server")
                 .strip()
@@ -1168,7 +1177,7 @@ class EduPushAPITestCase(MyApiTestCase):
                 "enrollment_credential": enrollment_credential,
                 "serial": serial,
                 "pubkey": self.smartphone_public_key_pem_urlsafe,
-                "fid": "firebase-installation-id",
+                "fbtoken": "firebaseT",
             },
         ):
             res = self.app.full_dispatch_request()
@@ -1196,7 +1205,7 @@ class EduPushAPITestCase(MyApiTestCase):
                 tokeninfo.get("public_key_smartphone"),
                 self.smartphone_public_key_pem_urlsafe,
             )
-            self.assertEqual(tokeninfo.get(FIREBASE_FID), "firebase-installation-id")
+            self.assertEqual(tokeninfo.get("firebase_token"), "firebaseT")
             self.assertEqual(
                 tokeninfo.get("public_key_server")
                 .strip()
