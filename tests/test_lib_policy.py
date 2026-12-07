@@ -908,6 +908,15 @@ class PolicyTestCase(MyTestCase):
         )
         policy = Policy.query.filter_by(name="test").first()
         self.assertEqual("Sat-Sun: 20-23:59", policy.time)
+        # A trailing comma in the time condition is accepted
+        set_policy(
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time="Mon:9-17,",
+        )
+        policy = Policy.query.filter_by(name="test").first()
+        self.assertEqual("Mon:9-17,", policy.time)
         # set empty string removes time
         set_policy(
             name="test",

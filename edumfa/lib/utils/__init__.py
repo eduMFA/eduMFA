@@ -100,8 +100,8 @@ def check_time_in_range(time_range, check_time=None):
     if not time_range:
         # an empty time range matches nothing
         return False
-    # split into list of time ranges
-    time_ranges = time_range.split(",")
+    # split into list of time ranges, ignoring empty parts (e.g. a trailing comma)
+    time_ranges = [tr for tr in time_range.split(",") if tr]
 
     for tr in time_ranges:
         # tr is something like: Mon-Tue:09:30-17:30
