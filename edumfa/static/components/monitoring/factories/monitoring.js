@@ -133,6 +133,10 @@ myApp.directive("timelineChart", function () {
           normalized: true,
           responsive: true,
           maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false,
+          },
           plugins: {
             legend: {
               display: false,
