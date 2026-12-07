@@ -2109,8 +2109,8 @@ msgstr "Keine Maschine gefunen"
 
 #: components/dashboard/views/dashboard.html
 msgid ""
-"No metrics found. Monitoring may not be set up yet for this\n"
-"            instance."
+"No metrics found. You can collect statistics by setting up\n"
+"              periodic tasks."
 msgstr ""
 
 #: components/config/views/config.resolvers.ldap.html
