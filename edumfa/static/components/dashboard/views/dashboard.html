@@ -284,9 +284,18 @@
           ng-switch="statsKeysState"
         >
           <p ng-switch-when="loading" translate>Loading metrics…</p>
-          <p ng-switch-when="empty" translate>
-            No metrics found. Monitoring may not be set up yet for this
-            instance.
+          <p ng-switch-when="empty">
+            <span translate
+              >No metrics found. You can collect statistics by setting up
+              periodic tasks.</span
+            >
+            <a
+              target="_external"
+              href="{{ 'https://edumfa.readthedocs.io/en/v' +
+                                            eduMFAVersionNumber + '/periodictask/index.html' }}"
+            >
+              <span class="glyphicon glyphicon-info-sign"></span>
+            </a>
           </p>
           <p ng-switch-when="error" translate>Metrics could not be loaded.</p>
         </div>
