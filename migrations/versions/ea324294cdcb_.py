@@ -31,7 +31,7 @@ def _rename_action(bind, old, new):
     ):
         # the action string is a comma separated list, parsed the same way in models.py
         parts = [
-            part.replace(old, new, 1) if part.strip() == old else part
+            part.replace(old, new, 1) if part.partition("=")[0].strip() == old else part
             for part in (action or "").split(",")
         ]
         new_action = ",".join(parts)
