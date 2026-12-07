@@ -408,7 +408,7 @@ class PushTokenClass(TokenClass):
                         ),
                         "group": GROUP.TOKEN,
                     },
-                    f"push_{ACTION.FORCE_APP_PIN}": {
+                    f"{cls.get_class_type()}_{ACTION.FORCE_APP_PIN}": {
                         "type": "bool",
                         "group": cls.get_policy_group(),
                         "desc": _(
