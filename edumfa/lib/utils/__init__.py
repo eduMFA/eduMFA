@@ -83,8 +83,12 @@ def check_time_in_range(time_range, check_time=None):
     :type time_range: basestring
     :param check_time: The time to check
     :type check_time: datetime
-    :return: True, if time is within time_range.
+    :return: True, if time is within time_range. False for an empty time range.
+    :raises ParameterError: if time_range is not a string or has an invalid format
     """
+    if not isinstance(time_range, str):
+        raise ParameterError("Invalid time format!")
+
     time_match = False
     dow_index = {"mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6, "sun": 7}
 
@@ -93,6 +97,9 @@ def check_time_in_range(time_range, check_time=None):
     check_hour = dt_time(check_time.hour, check_time.minute)
     # remove whitespaces
     time_range = "".join(time_range.split())
+    if not time_range:
+        # an empty time range matches nothing
+        return False
     # split into list of time ranges
     time_ranges = time_range.split(",")
 

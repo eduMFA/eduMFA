@@ -140,6 +140,15 @@ class UtilsTestCase(MyTestCase):
             ParameterError, check_time_in_range, "Mon-Wrong: asd-17:30", t
         )
 
+        # Empty time range matches nothing but is not an error
+        self.assertEqual(check_time_in_range("", t), False)
+        self.assertEqual(check_time_in_range("   ", t), False)
+
+        # Non-string input raises ParameterError instead of crashing
+        self.assertRaises(ParameterError, check_time_in_range, ["Mon: 9-15"], t)
+        self.assertRaises(ParameterError, check_time_in_range, 123, t)
+        self.assertRaises(ParameterError, check_time_in_range, None, t)
+
     def test_04a_parse_proxy(self):
         self.assertEqual(parse_proxy(""), set())
         # 127.0.0.1 may rewrite to any IP

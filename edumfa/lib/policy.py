@@ -1422,7 +1422,7 @@ def set_policy(
     validate_values(resolver, valid_resolvers, "Resolvers")
 
     # check for valid time
-    if time is not None and len(time) > 0:
+    if time is not None:
         try:
             check_time_in_range(time)
         except (ValueError, ParameterError):
