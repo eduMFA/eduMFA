@@ -9,7 +9,7 @@ from dateutil.tz import gettz, tzlocal, tzoffset
 from netaddr import AddrFormatError, IPAddress, IPNetwork
 
 from edumfa.lib.crypto import generate_password
-from edumfa.lib.error import PolicyError
+from edumfa.lib.error import ParameterError, PolicyError
 from edumfa.lib.tokenclass import DATE_FORMAT
 from edumfa.lib.utils import (
     CHARLIST_CONTENTPOLICY,
@@ -136,8 +136,29 @@ class UtilsTestCase(MyTestCase):
         self.assertEqual(r, True)
 
         # Nonsense will not match
-        r = check_time_in_range("Mon-Wrong: asd-17:30", t)
-        self.assertEqual(r, False)
+        self.assertRaises(
+            ParameterError, check_time_in_range, "Mon-Wrong: asd-17:30", t
+        )
+
+        # Empty time range matches nothing but is not an error
+        self.assertEqual(check_time_in_range("", t), False)
+        self.assertEqual(check_time_in_range("   ", t), False)
+
+        # Trailing or repeated commas are ignored
+        r = check_time_in_range("Mon-Fri: 09:00-17:30,", t)
+        self.assertEqual(r, True)
+        r = check_time_in_range("Sat-Sun:10:00-15:00,,Mon - Fri : 09:00- 17:30,", t)
+        self.assertEqual(r, True)
+        # Whitespace around the comma and the whole string is fine, too
+        r = check_time_in_range(" Tue: 9-17 , ", t)
+        self.assertEqual(r, True)
+        # A time range consisting only of commas matches nothing but is not an error
+        self.assertEqual(check_time_in_range(",", t), False)
+
+        # Non-string input raises ParameterError instead of crashing
+        self.assertRaises(ParameterError, check_time_in_range, ["Mon: 9-15"], t)
+        self.assertRaises(ParameterError, check_time_in_range, 123, t)
+        self.assertRaises(ParameterError, check_time_in_range, None, t)
 
     def test_04a_parse_proxy(self):
         self.assertEqual(parse_proxy(""), set())

@@ -546,6 +546,92 @@ class APIPolicyTestCase(MyApiTestCase):
             self.assertEqual(res.status_code, 200)
 
     def test_03_set_adminuser_policy(self):
+        self.setUp_user_realms()
+        # Set an invalid admin realm throws ParameterError
+        with self.app.test_request_context(
+            "/policy/pol1adminuser",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "adminrealm": "test",
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(400, res.status_code)
+            self.assertEqual(905, res.json["result"]["error"]["code"])
+
+        # Set a user realm as admin realm fails
+        with self.app.test_request_context(
+            "/policy/pol1adminuser",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "adminrealm": self.realm1,
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(400, res.status_code)
+            self.assertEqual(905, res.json["result"]["error"]["code"])
+
+        # Set a correct admin realm
+        with self.app.test_request_context(
+            "/policy/pol1adminuser",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "adminrealm": "adminrealm",
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertTrue(res.status_code == 200, res)
+        delete_policy("pol1adminuser")
+
+        # Set an invalid eduMFA node throws ParameterError
+        with self.app.test_request_context(
+            "/policy/pol1node",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "edumfanode": "invalid_node",
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(400, res.status_code)
+            self.assertEqual(905, res.json["result"]["error"]["code"])
+
+        # Set a valid eduMFA node ("Node1" is defined in the testing config)
+        with self.app.test_request_context(
+            "/policy/pol1node",
+            method="POST",
+            data={
+                "action": f"{ACTION.POLICYDELETE}, {ACTION.POLICYREAD}",
+                "scope": SCOPE.ADMIN,
+                "realm": "",
+                "edumfanode": "Node1",
+                "client": "10.1.2.3",
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertTrue(res.status_code == 200, res)
+        delete_policy("pol1node")
+
         # Set a policy for the user testadmin
         with self.app.test_request_context(
             "/policy/pol1adminuser",
@@ -666,6 +752,38 @@ class APIPolicyTestCase(MyApiTestCase):
                 result["error"],
                 {"code": 302, "message": "ERR302: Invalid client definition!"},
             )
+
+    def test_06_set_policy_non_string_value(self):
+        self.setUp_user_realms()
+        # A non-string entry in the realm list must yield a 400 error, not a 500
+        with self.app.test_request_context(
+            "/policy/pol1",
+            method="POST",
+            json={
+                "action": ACTION.NODETAILFAIL,
+                "scope": SCOPE.AUTHZ,
+                "realm": [self.realm1, 123],
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(res.status_code, 400, res)
+            self.assertFalse(res.json["result"]["status"])
+
+        # same for a null entry
+        with self.app.test_request_context(
+            "/policy/pol1",
+            method="POST",
+            json={
+                "action": ACTION.NODETAILFAIL,
+                "scope": SCOPE.AUTHZ,
+                "realm": [self.realm1, None],
+            },
+            headers={"Authorization": self.at},
+        ):
+            res = self.app.full_dispatch_request()
+            self.assertEqual(res.status_code, 400, res)
+            self.assertFalse(res.json["result"]["status"])
 
 
 class APIPolicyConditionTestCase(MyApiTestCase):

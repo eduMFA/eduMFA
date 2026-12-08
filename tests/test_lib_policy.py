@@ -10,7 +10,7 @@ import dateutil
 from werkzeug.datastructures.headers import EnvironHeaders, Headers
 
 from edumfa.lib.auth import ROLE
-from edumfa.lib.error import ParameterError
+from edumfa.lib.error import ParameterError, eduMFAError
 from edumfa.lib.policies.conditions import (
     ConditionHandleMissingData,
     ConditionSection,
@@ -32,8 +32,11 @@ from edumfa.lib.policy import (
     get_allowed_custom_attributes,
     get_static_policy_definitions,
     import_policies,
+    remove_wildcards_and_negations,
     set_policy,
     set_policy_conditions,
+    validate_actions,
+    validate_values,
 )
 from edumfa.lib.realm import delete_realm, get_realms, set_realm
 from edumfa.lib.resolver import delete_resolver, get_resolver_list, save_resolver
@@ -208,6 +211,58 @@ class PolicyTestCase(MyTestCase):
         self.assertTrue(len(policies) == 3, policies)
 
         delete_policy(name="pol5")
+
+    def test_03_set_policy_fails(self):
+        # invalid scope
+        with self.assertRaises(ParameterError):
+            set_policy(name="invalid", scope="invalid_scope")
+
+        # Scope is None, but actions are defined
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(name="invalid", action=ACTION.ENABLE)
+        self.assertEqual(
+            "Scope is required to set action values!", exception.exception.message
+        )
+
+        # Invalid actions
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(name="invalid", scope=SCOPE.ADMIN, action="invalid_action")
+        self.assertEqual(
+            "Invalid actions ['invalid_action']!", exception.exception.message
+        )
+
+        # Priority
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(name="invalid", action=ACTION.ENABLE, priority=0)
+        self.assertEqual("Priority must be at least 1", exception.exception.message)
+
+        # Invalid client ip
+        with self.assertRaises(eduMFAError) as exception:
+            set_policy(name="invalid", action=ACTION.ENABLE, client="10.1.2.3.4")
+        self.assertEqual("Invalid client definition!", exception.exception.message)
+
+        # Invalid realm
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(name="invalid", action=ACTION.ENABLE, realm="invalid_realm")
+        self.assertIn("Undefined User-realms:", exception.exception.message)
+        self.assertIn("invalid_realm", exception.exception.message)
+
+        # Invalid resolver
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="invalid", action=ACTION.ENABLE, resolver="invalid_resolver"
+            )
+        self.assertEqual(
+            "Undefined Resolvers: ['invalid_resolver']!",
+            exception.exception.message,
+        )
+
+        # Invalid time
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(name="invalid", action=ACTION.ENABLE, time="Monday: 12-18")
+        self.assertEqual(
+            "Invalid time format 'Monday: 12-18'!", exception.exception.message
+        )
 
     def test_04_delete_policy(self):
         delete_policy(name="pol4")
@@ -855,6 +910,15 @@ class PolicyTestCase(MyTestCase):
         )
         policy = Policy.query.filter_by(name="test").first()
         self.assertEqual("Sat-Sun: 20-23:59", policy.time)
+        # A trailing comma in the time condition is accepted
+        set_policy(
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time="Mon:9-17,",
+        )
+        policy = Policy.query.filter_by(name="test").first()
+        self.assertEqual("Mon:9-17,", policy.time)
         # set empty string removes time
         set_policy(
             name="test",
@@ -864,6 +928,48 @@ class PolicyTestCase(MyTestCase):
         )
         policy = Policy.query.filter_by(name="test").first()
         self.assertEqual("", policy.time)
+
+        # Set invalid times raises Error
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time="Montag: 8-12",
+        )
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time=":8-12",
+        )
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time="Mon-Fri: 12:26",
+        )
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time="Mon:",
+        )
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.AUTHZ,
+            action=f"{ACTION.TOKENTYPE}=hotp totp",
+            time="Mon-Fri: 12-08",
+        )
 
         delete_policy("test")
 
@@ -2833,6 +2939,261 @@ class PolicyTestCase(MyTestCase):
 
         delete_policy("policy")
 
+    def test_51_validate_actions(self):
+        action_dict = {
+            ACTION.ENABLE: True,
+            ACTION.HIDE_TOKENINFO: "hashlib private_server_key",
+            ACTION.DISABLE: True,
+        }
+        action_str = f"{ACTION.ENABLE}, {ACTION.HIDE_TOKENINFO}=hashlib private_server_key ,{ACTION.DISABLE}"
+        action_list = [ACTION.ENABLE, ACTION.TOKENINFO, ACTION.DISABLE]
+
+        # Valid actions for admin scope
+        self.assertTrue(validate_actions(SCOPE.ADMIN, action_dict))
+        self.assertTrue(validate_actions(SCOPE.ADMIN, action_str))
+
+        # Valid actions for user scope
+        self.assertTrue(validate_actions(SCOPE.USER, action_dict))
+        self.assertTrue(validate_actions(SCOPE.USER, action_str))
+
+        # Invalid actions for enroll scope
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions(SCOPE.ENROLL, action_dict)
+        self.assertIn("Invalid actions", exception.exception.message)
+        for a in (ACTION.ENABLE, ACTION.HIDE_TOKENINFO, ACTION.DISABLE):
+            self.assertIn(a, exception.exception.message)
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions(SCOPE.ENROLL, action_str)
+        self.assertIn("Invalid actions", exception.exception.message)
+        for a in (ACTION.ENABLE, ACTION.HIDE_TOKENINFO, ACTION.DISABLE):
+            self.assertIn(a, exception.exception.message)
+
+        # Invalid for non-existing scope
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions("non-exisiting-scope", action_dict)
+        self.assertIn("Invalid actions", exception.exception.message)
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions("non-exisiting-scope", action_str)
+        self.assertIn("Invalid actions", exception.exception.message)
+
+        # Invalid action type
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions(SCOPE.ADMIN, action_list)
+        self.assertIn(
+            "Must be a string or a dictionary.", exception.exception.message
+        )
+
+        # Non-string action dict keys raise a ParameterError instead of crashing
+        with self.assertRaises(ParameterError):
+            validate_actions(SCOPE.ADMIN, {1: "some value"})
+        with self.assertRaises(ParameterError):
+            validate_actions(SCOPE.ADMIN, {None: "some value"})
+
+        # Use wildcard
+        self.assertTrue(validate_actions(SCOPE.ADMIN, "*"))
+
+        # Exclude actions from wildcard
+        self.assertTrue(
+            validate_actions(
+                SCOPE.ADMIN, f"*, -{ACTION.ENABLE}, {ACTION.DISABLE}, !{ACTION.DELETE}"
+            )
+        )
+
+        # Exclude invalid actions passes (excluded actions are not checked anyway)
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions(
+                SCOPE.ADMIN, f"*, -i_am_invalid, {ACTION.DISABLE}, !not-existing"
+            )
+        self.assertIn("Invalid actions", exception.exception.message)
+        self.assertIn("i_am_invalid", exception.exception.message)
+        self.assertIn("not-existing", exception.exception.message)
+
+        # Invalid action set to false are also not accepted
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions(SCOPE.ADMIN, {"i_am_invalid": False})
+        self.assertEqual(
+            "Invalid actions ['i_am_invalid']!", exception.exception.message
+        )
+
+        # Invalid action string (actions can not be extracted correctly)
+        action_str = (
+            f"{ACTION.ENABLE}, {ACTION.HIDE_TOKENINFO}:hashlib private_server_key ,"
+            f"{ACTION.DISABLE}; {ACTION.DELETE}"
+        )
+        with self.assertRaises(ParameterError) as exception:
+            validate_actions(SCOPE.ADMIN, action_str)
+        self.assertIn("Invalid actions", exception.exception.message)
+        self.assertIn(
+            f"{ACTION.HIDE_TOKENINFO}:hashlib", exception.exception.message
+        )
+
+    def test_52_set_policy_validate_realms(self):
+        """
+        This test checks that the realm parameter is evaluated correctly in the set_policy function
+        """
+        # Valid single realm
+        set_policy(name="test", scope=SCOPE.ADMIN, realm=self.realm1)
+
+        # Valid list
+        set_policy(name="test", scope=SCOPE.ADMIN, realm=[self.realm1, self.realm2])
+        set_policy(
+            name="test", scope=SCOPE.ADMIN, realm=f"{self.realm1}, {self.realm2}"
+        )
+
+        # realm is None
+        set_policy(name="test", scope=SCOPE.ADMIN, realm=None)
+
+        # Use wildcard and negations
+        set_policy(
+            name="test",
+            scope=SCOPE.ADMIN,
+            realm=f"*, -{self.realm1}, {self.realm2}, !{self.realm1}",
+        )
+
+        # Invalid data type
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.ADMIN,
+            realm={self.realm1, self.realm2},
+        )
+
+        # Non-string entries in the realm list raise a ParameterError instead of crashing
+        for invalid_entry in (123, None, True, {"name": self.realm1}):
+            self.assertRaises(
+                ParameterError,
+                set_policy,
+                name="test",
+                scope=SCOPE.ADMIN,
+                realm=[self.realm1, invalid_entry],
+            )
+
+        # Undefined Realm
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="test",
+                scope=SCOPE.ADMIN,
+                realm=[self.realm2, "undefined_realm", self.realm1, "invalid"],
+            )
+        self.assertIn("Undefined User-realms:", exception.exception.message)
+        self.assertIn("undefined_realm", exception.exception.message)
+        self.assertIn("invalid", exception.exception.message)
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="test",
+                scope=SCOPE.ADMIN,
+                realm=f"{self.realm2}, undefined_realm,{self.realm1} ,invalid",
+            )
+        self.assertIn("Undefined User-realms:", exception.exception.message)
+        self.assertIn("undefined_realm", exception.exception.message)
+        self.assertIn("invalid", exception.exception.message)
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="test",
+                scope=SCOPE.ADMIN,
+                realm=f"{self.realm2}, -undefined_realm,{self.realm1} ,!invalid",
+            )
+        self.assertIn("Undefined User-realms:", exception.exception.message)
+        self.assertIn("undefined_realm", exception.exception.message)
+        self.assertIn("invalid", exception.exception.message)
+
+        delete_policy("test")
+
+    def test_53_set_policy_validate_resolvers(self):
+        # Valid single resolver
+        set_policy(name="test", scope=SCOPE.ADMIN, resolver=self.resolvername1)
+
+        # Valid list
+        set_policy(
+            name="test",
+            scope=SCOPE.ADMIN,
+            resolver=[self.resolvername1, self.resolvername3, ""],
+        )
+        set_policy(
+            name="test",
+            scope=SCOPE.ADMIN,
+            resolver=f"{self.resolvername1}, {self.resolvername3}",
+        )
+
+        # resolver is None
+        set_policy(name="test", scope=SCOPE.ADMIN, resolver=None)
+
+        # Use wildcard and negations
+        set_policy(
+            name="test",
+            scope=SCOPE.ADMIN,
+            resolver=f"*, -{self.resolvername1}, !{self.resolvername3}, ",
+        )
+
+        # Invalid data type
+        self.assertRaises(
+            ParameterError,
+            set_policy,
+            name="test",
+            scope=SCOPE.ADMIN,
+            resolver={self.resolvername1, self.resolvername3},
+        )
+
+        # Undefined Resolver
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="test",
+                scope=SCOPE.ADMIN,
+                resolver=[
+                    self.resolvername1,
+                    "undefined_resolver",
+                    self.resolvername3,
+                    "invalid",
+                ],
+            )
+        self.assertIn("Undefined Resolvers:", exception.exception.message)
+        self.assertIn("undefined_resolver", exception.exception.message)
+        self.assertIn("invalid", exception.exception.message)
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="test",
+                scope=SCOPE.ADMIN,
+                resolver=f"undefined_resolver,{self.resolvername1}, invalid",
+            )
+        self.assertIn("Undefined Resolvers:", exception.exception.message)
+        self.assertIn("undefined_resolver", exception.exception.message)
+        self.assertIn("invalid", exception.exception.message)
+        with self.assertRaises(ParameterError) as exception:
+            set_policy(
+                name="test",
+                scope=SCOPE.ADMIN,
+                resolver=f"*, -undefined_resolver,{self.resolvername1}, !invalid",
+            )
+        self.assertIn("Undefined Resolvers:", exception.exception.message)
+        self.assertIn("undefined_resolver", exception.exception.message)
+        self.assertIn("invalid", exception.exception.message)
+
+        delete_policy("test")
+
+    def test_54_remove_wildcards_and_negations(self):
+        # Wildcards, empty strings and leading negations are removed from string lists
+        self.assertEqual(
+            remove_wildcards_and_negations(["a", "*", "", "!b", "-c", "d"]),
+            ["a", "b", "c", "d"],
+        )
+        self.assertEqual(remove_wildcards_and_negations([]), [])
+
+        # Non-string entries raise a ParameterError instead of a TypeError/KeyError
+        for invalid_entry in (123, None, True, {"a": 1}, ["a"]):
+            self.assertRaises(
+                ParameterError,
+                remove_wildcards_and_negations,
+                ["a", invalid_entry],
+            )
+
+        # validate_values rejects non-string list entries with a ParameterError
+        self.assertTrue(validate_values(["x", "y"], ["x", "y", "z"], "test"))
+        for invalid_entry in (123, None, {"a": 1}):
+            self.assertRaises(
+                ParameterError, validate_values, ["x", invalid_entry], ["x"], "test"
+            )
+
 
 class PolicyConditionClassTestCase(MyTestCase):
     def test_01_init_success(self):
@@ -2883,7 +3244,7 @@ class PolicyConditionClassTestCase(MyTestCase):
             PolicyConditionClass(
                 "invalid", "email", Comparators.MATCHES, ".*@example.com", True
             )
-            self.assertIn("Unknown section", exception.exception.message)
+        self.assertIn("Unknown section", exception.exception.message)
 
         # Invalid key
         with self.assertRaises(ParameterError) as exception:
@@ -2894,28 +3255,29 @@ class PolicyConditionClassTestCase(MyTestCase):
                 ".*@example.com",
                 True,
             )
-            self.assertEqual(
-                "Key must be a non-empty string. Got '[\"email\"]' of type 'list' instead.",
-                exception.exception.message,
-            )
+        self.assertEqual(
+            "Key must be a non-empty string. Got '['email']' of type "
+            "'<class 'list'>' instead.",
+            exception.exception.message,
+        )
 
         # Invalid comparator
         with self.assertRaises(ParameterError) as exception:
             PolicyConditionClass(
                 ConditionSection.USERINFO, "email", "random", ".*@example.com", True
             )
-            self.assertEqual(
-                "Unknown comparator 'random'.", exception.exception.message
-            )
+        self.assertEqual(
+            "Unknown comparator 'random'.", exception.exception.message
+        )
 
         # Invalid value
         with self.assertRaises(ParameterError) as exception:
             PolicyConditionClass(
                 ConditionSection.USERINFO, "email", Comparators.MATCHES, False, True
             )
-            self.assertIn(
-                "Value must be a string.", exception.exception.message
-            )
+        self.assertIn(
+            "Value must be a string.", exception.exception.message
+        )
 
         # An empty string is allowed as value for comparators where it is well-defined
         condition = PolicyConditionClass(
@@ -2932,7 +3294,7 @@ class PolicyConditionClassTestCase(MyTestCase):
                 ".*@example.com",
                 "True",
             )
-            self.assertIn("Active must be a boolean.", exception.exception.message)
+        self.assertIn("Active must be a boolean.", exception.exception.message)
 
         # Invalid handle_missing_data
         with self.assertRaises(ParameterError) as exception:
@@ -2944,9 +3306,9 @@ class PolicyConditionClassTestCase(MyTestCase):
                 True,
                 "random",
             )
-            self.assertIn(
-                "Unknown handle missing data value", exception.exception.message
-            )
+        self.assertIn(
+            "Unknown handle missing data value", exception.exception.message
+        )
 
     def test_03_allow_invalid_parameters(self):
         """
@@ -2970,10 +3332,10 @@ class PolicyConditionClassTestCase(MyTestCase):
         # activate the condition will raise an error
         with self.assertRaises(ParameterError) as exception:
             condition.active = True
-            self.assertIn(
-                "Invalid condition can not be activated", exception.exception.message
-            )
-            self.assertIn("Unknown section", exception.exception.message)
+        self.assertIn(
+            "Invalid condition can not be activated", exception.exception.message
+        )
+        self.assertIn("Unknown section", exception.exception.message)
 
         # active condition will still raise error
         with self.assertRaises(ParameterError) as exception:
@@ -2985,7 +3347,7 @@ class PolicyConditionClassTestCase(MyTestCase):
                 True,
                 pass_if_inactive=True,
             )
-            self.assertIn("Unknown section", exception.exception.message)
+        self.assertIn("Unknown section", exception.exception.message)
 
         # --- Invalid key ---
         # inactive condition
@@ -3003,10 +3365,10 @@ class PolicyConditionClassTestCase(MyTestCase):
         # activate the condition will raise an error
         with self.assertRaises(ParameterError) as exception:
             condition.active = True
-            self.assertIn(
-                "Invalid condition can not be activated", exception.exception.message
-            )
-            self.assertIn("Key must be a non-empty string", exception.exception.message)
+        self.assertIn(
+            "Invalid condition can not be activated", exception.exception.message
+        )
+        self.assertIn("Key must be a non-empty string", exception.exception.message)
 
         # active condition will still raise error
         with self.assertRaises(ParameterError) as exception:
@@ -3018,10 +3380,11 @@ class PolicyConditionClassTestCase(MyTestCase):
                 True,
                 pass_if_inactive=True,
             )
-            self.assertEqual(
-                "Key must be a non-empty string. Got '[\"email\"]' of type 'list' instead.",
-                exception.exception.message,
-            )
+        self.assertEqual(
+            "Key must be a non-empty string. Got '['email']' of type "
+            "'<class 'list'>' instead.",
+            exception.exception.message,
+        )
 
         # --- Invalid comparator ---
         # inactive condition
@@ -3039,10 +3402,10 @@ class PolicyConditionClassTestCase(MyTestCase):
         # activate the condition will raise an error
         with self.assertRaises(ParameterError) as exception:
             condition.active = True
-            self.assertIn(
-                "Invalid condition can not be activated", exception.exception.message
-            )
-            self.assertIn("Unknown comparator", exception.exception.message)
+        self.assertIn(
+            "Invalid condition can not be activated", exception.exception.message
+        )
+        self.assertIn("Unknown comparator", exception.exception.message)
 
         # active condition will still raise error
         with self.assertRaises(ParameterError) as exception:
@@ -3054,9 +3417,9 @@ class PolicyConditionClassTestCase(MyTestCase):
                 True,
                 pass_if_inactive=True,
             )
-            self.assertEqual(
-                "Unknown comparator 'random'.", exception.exception.message
-            )
+        self.assertEqual(
+            "Unknown comparator 'random'.", exception.exception.message
+        )
 
         # --- Invalid value ---
         # inactive condition
@@ -3082,9 +3445,9 @@ class PolicyConditionClassTestCase(MyTestCase):
                 True,
                 pass_if_inactive=True,
             )
-            self.assertIn(
-                "Value must be a string.", exception.exception.message
-            )
+        self.assertIn(
+            "Value must be a string.", exception.exception.message
+        )
 
         # Invalid active always raises error
         with self.assertRaises(ParameterError) as exception:
@@ -3096,7 +3459,7 @@ class PolicyConditionClassTestCase(MyTestCase):
                 "True",
                 pass_if_inactive=True,
             )
-            self.assertIn("Active must be a boolean.", exception.exception.message)
+        self.assertIn("Active must be a boolean.", exception.exception.message)
         with self.assertRaises(ParameterError) as exception:
             PolicyConditionClass(
                 ConditionSection.USERINFO,
@@ -3106,7 +3469,7 @@ class PolicyConditionClassTestCase(MyTestCase):
                 "False",
                 pass_if_inactive=True,
             )
-            self.assertIn("Active must be a boolean.", exception.exception.message)
+        self.assertIn("Active must be a boolean.", exception.exception.message)
 
         # --- Invalid handle_missing_data ---
         # inactive condition
@@ -3125,10 +3488,10 @@ class PolicyConditionClassTestCase(MyTestCase):
         # activate the condition will raise an error
         with self.assertRaises(ParameterError) as exception:
             condition.active = True
-            self.assertIn(
-                "Invalid condition can not be activated", exception.exception.message
-            )
-            self.assertIn("Unknown handle missing data", exception.exception.message)
+        self.assertIn(
+            "Invalid condition can not be activated", exception.exception.message
+        )
+        self.assertIn("Unknown handle missing data", exception.exception.message)
 
         # active condition will still raise error
         with self.assertRaises(ParameterError) as exception:
@@ -3141,9 +3504,9 @@ class PolicyConditionClassTestCase(MyTestCase):
                 "random",
                 True,
             )
-            self.assertIn(
-                "Unknown handle missing data value", exception.exception.message
-            )
+        self.assertIn(
+            "Unknown handle missing data value", exception.exception.message
+        )
 
     def test_03a_activate_valid_condition_with_pass_if_inactive(self):
         """
@@ -3622,9 +3985,9 @@ class ConditionHandleMissingDataTestCase(MyTestCase):
         # invalid value
         with self.assertRaises(ParameterError) as exception:
             ConditionHandleMissingData.get_from_value("invalid_value")
-            self.assertIn(
-                "Unknown handle missing data value", exception.exception.message
-            )
+        self.assertIn(
+            "Unknown handle missing data value", exception.exception.message
+        )
 
     def test_03_get_selection_dict(self):
         # Check that all enum values are included in the selection dict
