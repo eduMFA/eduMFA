@@ -33,11 +33,8 @@ eduMFA.
 PostgreSQL
 ~~~~~~~~~~
 
-PostgreSQL is tested using the ``psycopg2`` driver which can be installed into
-the eduMFA virtual environment with::
+eduMFA installs ``psycopg[binary]`` by default. It includes the PostgreSQL client
+library ``libpq`` and the compiled driver implementation. PostgreSQL connections
+work without installing additional system libraries or build tools.
 
-   (eduMFA) $ pip install psycopg2_binary
-
-The corresponding connect string looks like this:
-
-**connect string**: ``postgresql+psycopg2://<user>:<password>@<host>/<database>``
+**connect string**: ``postgresql+psycopg://<user>:<password>@<host>/<database>``

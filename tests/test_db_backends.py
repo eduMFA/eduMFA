@@ -22,16 +22,9 @@ def _require_docker():
 @contextmanager
 def _postgres_container():
     _require_docker()
-    PostgresContainer = pytest.importorskip(
-        "testcontainers.postgres"
-    ).PostgresContainer
-    with PostgresContainer("postgres:18-alpine") as postgres:
-        database_url = postgres.get_connection_url()
-        if database_url.startswith("postgresql://"):
-            database_url = database_url.replace(
-                "postgresql://", "postgresql+psycopg2://", 1
-            )
-        yield "postgres", database_url
+    PostgresContainer = pytest.importorskip("testcontainers.postgres").PostgresContainer
+    with PostgresContainer("postgres:18-alpine", driver="psycopg") as postgres:
+        yield "postgres", postgres.get_connection_url()
 
 
 @contextmanager
@@ -94,8 +87,10 @@ def test_schema_can_be_created_on_supported_database_backends(app_with_database)
         row = connection.execute(text("select count(*) from token")).one()
 
     assert row[0] == 0
-    assert db.engine.url.get_backend_name() in {"postgresql", "mysql"}
-    assert backend in {"postgres", "mariadb"}
+    assert (
+        db.engine.dialect.driver
+        == {"postgres": "psycopg", "mariadb": "pymysql"}[backend]
+    )
 
 
 def test_token_roundtrip_on_supported_database_backends(app_with_database):

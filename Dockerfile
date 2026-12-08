@@ -10,12 +10,12 @@ FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7acca
 
 # Install system dependencies
 RUN apt-get update && \
-    apt-get install -y curl libpq-dev gcc && \
+    apt-get install -y curl && \
     apt-get -y autoremove && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir psycopg2 gunicorn
+RUN pip install --no-cache-dir gunicorn
 
 # Copy the wheel file from the builder stage
 COPY --from=builder /tmp/dist/*.whl /dist/
