@@ -28,9 +28,6 @@ The tokentype needs to implement a classmethod *api_endpoint* and can then be
 called by /ttype/<tokentype>.
 This way, each tokentype can create its own API without the need to change
 the core API.
-
-The TiQR Token uses this API to implement its special functionalities. See
-:ref:`code_tiqr_token`.
 """
 
 import json
