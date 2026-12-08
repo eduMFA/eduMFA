@@ -58,14 +58,12 @@ jobs:
             test_database_url: postgresql+psycopg://edumfa:edumfa@127.0.0.1:5432/edumfa
             edumfa_config_file: ''
             health_cmd: pg_isready -U edumfa -d edumfa
-            system_deps: "libpq5"
           - database: postgres-18-psycopg
             image: postgres:18-alpine
             port: 5432
             test_database_url: postgresql+psycopg://edumfa:edumfa@127.0.0.1:5432/edumfa
             edumfa_config_file: ''
             health_cmd: pg_isready -U edumfa -d edumfa
-            system_deps: "libpq5"
           - database: mariadb-11.5
             # MariaDB version 11.5 should continue be tested for the foreseeable
             # future, as that version is vulnerable to
@@ -76,21 +74,18 @@ jobs:
             test_database_url: mysql+pymysql://edumfa:edumfa@127.0.0.1:3306/edumfa
             edumfa_config_file: tests/testdata/edumfa-mariadb.cfg
             health_cmd: mariadb-admin ping -h 127.0.0.1 -uedumfa -pedumfa
-            system_deps: ""
           - database: mariadb-11.8
             image: mariadb:11.8
             port: 3306
             test_database_url: mysql+pymysql://edumfa:edumfa@127.0.0.1:3306/edumfa
             edumfa_config_file: tests/testdata/edumfa-mariadb.cfg
             health_cmd: mariadb-admin ping -h 127.0.0.1 -uedumfa -pedumfa
-            system_deps: ""
           - database: mariadb-12.3
             image: mariadb:12.3
             port: 3306
             test_database_url: mysql+pymysql://edumfa:edumfa@127.0.0.1:3306/edumfa
             edumfa_config_file: tests/testdata/edumfa-mariadb.cfg
             health_cmd: mariadb-admin ping -h 127.0.0.1 -uedumfa -pedumfa
-            system_deps: ""
     name: pytest ${{ matrix.database }}
     services:
       database:
@@ -120,9 +115,6 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
-      - name: Install system dependencies
-        if: matrix.system_deps != ''
-        run: sudo apt-get install -y ${{ matrix.system_deps }}
       - name: Install dependencies
         run: uv sync --group test
       - name: Run Pytest checks against ${{ matrix.database }}
@@ -144,8 +136,6 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
-      - name: Install postgres dependencies
-        run: sudo apt-get install -y libpq5
       - name: Install dependencies
         run: uv sync --group test
       - name: Run database backend checks

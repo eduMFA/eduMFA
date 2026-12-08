@@ -33,11 +33,8 @@ eduMFA.
 PostgreSQL
 ~~~~~~~~~~
 
-eduMFA installs the ``psycopg`` driver by default. PostgreSQL connections
-require the PostgreSQL client library ``libpq``. On Debian and Ubuntu, install
-the ``libpq5`` package when using PostgreSQL. The eduMFA container image already
-includes it. SQLite and MariaDB installations can run without ``libpq``.
-Alternatively, PostgreSQL users can install ``psycopg[binary]`` to use its
-bundled client library.
+eduMFA installs ``psycopg[binary]`` by default. It includes the PostgreSQL client
+library ``libpq`` and the compiled driver implementation. PostgreSQL connections
+work without installing additional system libraries or build tools.
 
 **connect string**: ``postgresql+psycopg://<user>:<password>@<host>/<database>``

@@ -100,6 +100,8 @@ passlib==1.7.4
     # via edumfa (pyproject.toml)
 psycopg==3.3.9
     # via edumfa (pyproject.toml)
+psycopg-binary==3.3.9 ; implementation_name != 'pypy'
+    # via psycopg
 pyasn1==0.6.5
     # via
     #   ldap3
