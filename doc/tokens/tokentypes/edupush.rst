@@ -63,11 +63,12 @@ The smartphone stores this data and creates a new key pair.
 Step 2
 ......
 
-The smartphone sends its Firebase ID, the public key of the keypair,
-the serial number and an enrollment credential back to the
-enrollment URL of the eduMFA server.
+The smartphone sends its public key, serial number and enrollment credential
+to ``POST /ttype/edupush``, along with either a registered Firebase
+Installation ID (``fid``) or an FCM registration token (``fbtoken``).
+If the token already has a FID, re-enrollment requires a FID.
 
-The server responds with it's public key for this token.
+The server returns its public key for this token.
 
 Authentication
 ~~~~~~~~~~~~~~
