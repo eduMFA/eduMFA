@@ -154,7 +154,7 @@ should execute the following commands:
 
 ``edumfa-token-janitor cleanupchallenges``
 
-``edumfa-token-janitor cleanupjwtblacklist``
+``edumfa-token-janitor cleanupjwtblocklist``
 
 The scheduling of this cronjob depends on your load. Generally, every 10 minutes
 should be a good starting point.

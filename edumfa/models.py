@@ -1424,12 +1424,12 @@ class PasswordReset(MethodsMixin, db.Model):
         )
 
 
-class JwtBlacklist(db.Model):
+class JwtBlocklist(db.Model):
     """
-    Table for storing a JWT blacklist to prevent reusing Passkey Authentications
+    Table for storing a JWT blocklist to prevent reusing Passkey Authentications
     """
 
-    __tablename__ = "jwt_blacklist"
+    __tablename__ = "jwt_blocklist"
     __table_args__ = ({"mysql_row_format": "DYNAMIC"},)
     expiration = db.Column(db.DateTime, index=True)
     nonce = db.Column(db.Unicode(128), nullable=False, primary_key=True, unique=True)
@@ -1450,16 +1450,16 @@ class JwtBlacklist(db.Model):
         return ret
 
     @staticmethod
-    def blacklist_janitor():
+    def blocklist_janitor():
         try:
             # Get a new transaction to keep the impact of the action as low as possible
             session = sessionmaker(bind=db.engine)
             with session.begin() as session_transaction:
-                session_transaction.query(JwtBlacklist).filter(
-                    JwtBlacklist.expiration < datetime.now(UTC)
+                session_transaction.query(JwtBlocklist).filter(
+                    JwtBlocklist.expiration < datetime.now(UTC)
                 ).delete()
         except (OperationalError, IntegrityError) as e:
-            log.warning(f"Error in JwtBlacklist janitor: {e}")
+            log.warning(f"Error in JwtBlocklist janitor: {e}")
 
 
 class Challenge(MethodsMixin, db.Model):

@@ -76,7 +76,7 @@ for the current status.
 * **Scheduled cleanup.** Cleanup of expired challenges and JWT blocklist
   entries during authentication requests is planned for removal. Schedule
   both ``edumfa-token-janitor cleanupchallenges`` and
-  ``edumfa-token-janitor cleanupjwtblacklist`` as cronjobs before upgrading.
+  ``edumfa-token-janitor cleanupjwtblocklist`` as cronjobs before upgrading.
   See :ref:`system_config` for scheduling guidance.
 * **Management commands.** The ``edumfa-manage`` banner and the ``createdb``
   alias are planned for removal. Update scripts to call

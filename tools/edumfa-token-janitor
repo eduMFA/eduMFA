@@ -57,7 +57,7 @@ from edumfa.lib.token import (
 )
 from edumfa.lib.user import User, split_user
 from edumfa.lib.utils import parse_legacy_time, to_unicode
-from edumfa.models import JwtBlacklist, Token, cleanup_challenges
+from edumfa.models import JwtBlocklist, Token, cleanup_challenges
 
 __version__ = "0.1"
 
@@ -862,12 +862,12 @@ def cleanupchallenges():
     """
     cleanup_challenges()
 
-@cli.command("cleanupjwtblacklist")
-def cleanupjwtblacklist():
+@cli.command("cleanupjwtblocklist")
+def cleanupjwtblocklist():
     """
-    This command can be used to clean up old JWT blacklist entries from the database.
+    This command can be used to clean up old JWT blocklist entries from the database.
     """
-    JwtBlacklist.blacklist_janitor()
+    JwtBlocklist.blocklist_janitor()
 
 @cli.command("loadtokens")
 @click.option("--pskc", help="Import this PSKC file.")
