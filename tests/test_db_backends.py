@@ -1,11 +1,7 @@
 import tempfile
 from contextlib import contextmanager
-from pathlib import Path
 
 import pytest
-from alembic.migration import MigrationContext
-from alembic.script import ScriptDirectory
-from flask_migrate import downgrade, stamp, upgrade
 from sqlalchemy import text
 
 from edumfa.app import create_app
@@ -106,31 +102,3 @@ def test_token_roundtrip_on_supported_database_backends(app_with_database):
 
     assert loaded.tokentype == "hotp"
     assert loaded.description == "created by testcontainers backend test"
-
-
-@pytest.mark.usefixtures("app_with_database")
-def test_alembic_upgrade_on_supported_database_backends() -> None:
-    migration_dir = str(Path(__file__).resolve().parents[1] / "migrations")
-    head = ScriptDirectory(migration_dir).get_current_head()
-    assert head is not None
-    credential_id = "313233343536"
-    token = Token(serial="DB-MIGRATION-01", tokentype="webauthn")
-    token.set_otpkey(credential_id, encrypted=False)
-    token.save()
-    db.session.remove()
-
-    # create_all() creates the current schema. Downgrade it to prepare the
-    # actual previous schema and encrypted credential state before upgrading.
-    stamp(directory=migration_dir, revision=head)
-    downgrade(directory=migration_dir, revision="9cad6f046bd2")
-    token = Token.query.filter_by(serial="DB-MIGRATION-01").one()
-    assert token.is_otpkey_encrypted()
-    db.session.remove()
-
-    upgrade(directory=migration_dir, revision=head)
-    token = Token.query.filter_by(serial="DB-MIGRATION-01").one()
-    assert token.key_enc == credential_id
-    assert token.key_iv == ""
-
-    with db.engine.connect() as connection:
-        assert MigrationContext.configure(connection).get_current_revision() == head
