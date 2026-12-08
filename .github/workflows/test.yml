@@ -55,7 +55,7 @@ jobs:
           - database: postgres-17-psycopg
             image: postgres:17-alpine
             port: 5432
-            test_database_url: postgresql://edumfa:edumfa@127.0.0.1:5432/edumfa
+            test_database_url: postgresql+psycopg://edumfa:edumfa@127.0.0.1:5432/edumfa
             edumfa_config_file: ''
             health_cmd: pg_isready -U edumfa -d edumfa
             system_deps: "libpq5"

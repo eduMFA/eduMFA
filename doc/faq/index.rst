@@ -14,7 +14,7 @@ Frequently Asked Questions
    migration-strategies
    translation
    high-availability
-   mysqldb
+   database-connections
    shortcuts
    resolver
    crypto-considerations
