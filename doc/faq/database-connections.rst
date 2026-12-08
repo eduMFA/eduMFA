@@ -41,4 +41,3 @@ Alternatively, PostgreSQL users can install ``psycopg[binary]`` to use its
 bundled client library.
 
 **connect string**: ``postgresql+psycopg://<user>:<password>@<host>/<database>``
-
