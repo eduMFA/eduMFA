@@ -74,19 +74,10 @@ def run_migrations_online():
     """
     section = config.get_section(config.config_ini_section)
     assert section is not None
-    url = make_url(section["sqlalchemy.url"])
-    # Revision 4f32a4e1bf33 catches ProgrammingError during the 1.5-to-2.0 upgrade.
-    # AUTOCOMMIT keeps PostgreSQL usable after those errors, as with psycopg2.
-    options = (
-        {"isolation_level": "AUTOCOMMIT"}
-        if url.get_backend_name() == "postgresql"
-        else {}
-    )
     engine = engine_from_config(
         section,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        **options,
     )
 
     connection = engine.connect()
