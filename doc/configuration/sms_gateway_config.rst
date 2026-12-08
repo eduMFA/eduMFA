@@ -23,15 +23,15 @@ via the Google Firebase service and this is used for :ref:`edupush_token` and :r
 
 **JSON config file**
 
-   This is the location of the configuration file of
-   the Firebase service. It has to be located on the eduMFA
-   server.
+   The path to the Firebase service account JSON file on the eduMFA server.
 
+The store version of eduMFA Push uses a Firebase project managed by GWDG.
+Contact support@gwdg.de to request the service account JSON file for
+that project. See :ref:`edupush_token` for app download links.
 
-You can get the necessary *JSON config file*, from your Firebase console.
-The eduMFA Push app uses a Firebase project managed by the GWDG.
-See :ref:`edupush_token` for download links.
-You need to get in touch through support@gwdg.de with them, to receive a JSON config file for accessing the project.
+To send push notifications through your own Firebase project, build and
+distribute a version of the app configured for that project. Configure the
+eduMFA server with a service account JSON file from the same project.
 
 When using the the legacy PUSH token type, please refer to the privacyIDEA documentation. However we don't recommend or support using it anymore.
 
