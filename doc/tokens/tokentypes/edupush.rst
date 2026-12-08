@@ -70,19 +70,6 @@ If the token already has a FID, re-enrollment requires a FID.
 
 The server returns its public key for this token.
 
-Updating Firebase registration
-..............................
-
-An enrolled device can send ``new_fid``, ``serial``, an ISO 8601 ``timestamp``
-and ``signature`` to ``POST /ttype/edupush``. Sign the UTF-8 bytes of the
-compact JSON array ``["update_firebase_installation", serial, new_fid, timestamp]``
-with the enrolled device key and Base32-encode the signature. Use the exact
-timestamp sent in the request.
-
-Firebase sends target the FID when one is stored. Existing devices continue
-to receive notifications using their FCM registration token until they
-register a FID.
-
 Authentication
 ~~~~~~~~~~~~~~
 
