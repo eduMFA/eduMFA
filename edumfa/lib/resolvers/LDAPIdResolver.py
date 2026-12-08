@@ -1440,6 +1440,14 @@ class IdResolver(UserIdResolver):
         else:
             raise Exception(f"Authtype {authtype} not supported")
 
+        # ldap3 reads this process-wide setting when it creates the restartable strategy.
+        restartable_sleeptime = get_app_config_value(
+            "EDUMFA_LDAP_RESTARTABLE_SLEEPTIME", 2
+        )
+        log.debug(
+            f"Setting ldap3 RESTARTABLE_SLEEPTIME to {restartable_sleeptime} seconds for this process."
+        )
+        ldap3.set_config_parameter("RESTARTABLE_SLEEPTIME", restartable_sleeptime)
         l = ldap3.Connection(server, **conn_opts)
         if start_tls:
             l.open(read_server_info=False)

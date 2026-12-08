@@ -17,7 +17,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: api/auth.py
 #, python-brace-format
@@ -1078,7 +1078,7 @@ msgstr ""
 
 #: lib/policy.py
 msgid ""
-"The sending of an API Auth Key is required duringauthentication. This "
+"The sending of an API Auth Key is required during authentication. This "
 "avoids rogue authenticate requests against the /validate/check interface."
 msgstr ""
 "Die Nutzung eines API Auth Key für die Authentifizierung ist notwendig. "
@@ -1132,6 +1132,14 @@ msgstr ""
 "eduMFA verwendet oder ignoriert werden. Der Standardwert ist „disable“. "
 "Bitte lesen Sie vor der Verwendung die Dokumentation zu dieser "
 "Richtlinie."
+
+#: lib/policy.py
+msgid ""
+"A space-separated list of reverse proxy IP addresses from which eduMFA "
+"accepts the authenticated username in the 'Remote-User' HTTP header. "
+"Before eduMFA 3.0.0, the header is accepted from any IP address when this"
+" policy is unset."
+msgstr ""
 
 #: lib/policy.py
 msgid ""
@@ -2106,6 +2114,24 @@ msgid "Your LDAP config seems to be OK, %i machine objects found."
 msgstr ""
 "Die LDAP-Konfiguration scheint in Ordnung zu sein. Es wurden %i "
 "Maschinen-Objekte gefunden."
+
+#: lib/policies/conditions.py
+msgid ""
+"Raise an error if the data that is required to check the condition is not"
+" available."
+msgstr ""
+
+#: lib/policies/conditions.py
+msgid ""
+"If the required data is not available, the condition is considered to be "
+"true. Hence, the policy is applied."
+msgstr ""
+
+#: lib/policies/conditions.py
+msgid ""
+"If the required data is not available, the condition is considered to be "
+"false. Hence, the policy is not applied."
+msgstr ""
 
 #: lib/resolvers/LDAPIdResolver.py
 #, python-brace-format

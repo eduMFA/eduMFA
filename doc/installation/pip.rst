@@ -9,7 +9,7 @@ You can install eduMFA usually on any Linux distribution in a python
 virtual environment. This way you keep all eduMFA code in one defined
 subdirectory.
 
-eduMFA currently runs with Python 3.10 to 3.15. Other
+eduMFA currently runs with Python 3.11 to 3.15. Other
 versions either do not work or are not tested.
 
 You first need to install a package for creating a python `virtual environment
@@ -86,6 +86,10 @@ executed inside the virtual environment)::
 To create the database tables execute::
 
     edumfa-manage create_tables
+
+.. warning::
+   The ``createdb`` alias for ``create_tables`` is planned for removal in
+   eduMFA 3.0.0. Use ``edumfa-manage create_tables`` in installation scripts.
 
 After creating a local administrative user with::
 

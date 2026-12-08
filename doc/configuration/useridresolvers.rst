@@ -37,6 +37,10 @@ When you have added all configuration data, most UIs of the UserIdResolvers have
 button "Test resolver", so that you can test your configuration before saving
 it.
 
+.. warning::
+   Editable resolvers are planned for removal in eduMFA 3.0.0. Manage users
+   in your identity management system or user directory.
+
 Resolvers can be editable, i.e. you can edit
 the users in the user store. Read more about this at :ref:`manage_users`.
 
@@ -142,6 +146,8 @@ The ``Cache Timeout`` configures a short living per process cache for LDAP users
 The cache is not shared between different Python processes, if you are running more processes
 in Apache or Nginx. You can set this to ``0`` to deactivate this cache.
 
+.. _ldap_server_pools:
+
 Server Pools
 """"""""""""
 
@@ -155,6 +161,14 @@ This timeout can be changed by setting ``EDUMFA_LDAP_POOLING_LOOP_TIMEOUT`` to a
 integer in seconds in the :ref:`cfgfile`.
 If no reachable server could be found after the number of rounds specified in the *retry rounds*,
 the request fails.
+
+The resolver uses ldap3's *restartable* connection strategy. After an LDAP
+connection failure, such as when a server closes an idle connection, ldap3
+waits 2 seconds by default before retrying the operation. The retry may connect
+to the next server in the pool. Set ``EDUMFA_LDAP_RESTARTABLE_SLEEPTIME`` in the
+:ref:`cfgfile` to change this delay for all LDAP resolvers in the same eduMFA
+process. Fractional seconds are supported, for example ``0.1``. Set the delay
+to ``0`` to retry without waiting.
 
 By default, knowledge about unavailable pool servers is not persisted between requests.
 Consequently, a new request may retry to reach unavailable servers, even though the *skip timeout*

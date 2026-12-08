@@ -17,7 +17,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: api/auth.py
 #, python-brace-format
@@ -904,7 +904,7 @@ msgstr "如果认证成功，则用户解析器和领域将添加到认证响应
 
 #: lib/policy.py
 msgid ""
-"The sending of an API Auth Key is required duringauthentication. This "
+"The sending of an API Auth Key is required during authentication. This "
 "avoids rogue authenticate requests against the /validate/check interface."
 msgstr "身份验证期间需要发送API身份验证密钥。这样可以避免针对/ validate / check接口的流氓身份验证请求。"
 
@@ -944,6 +944,14 @@ msgid ""
 " will be ignored. Defaults to \"disable\". Please read the documentation "
 "for this policy before using."
 msgstr "Web 服务器设置的 REMOTE_USER 可用于登录 eduMFA，也可以被忽略。默认值为“disable”。使用此策略前，请阅读其文档。"
+
+#: lib/policy.py
+msgid ""
+"A space-separated list of reverse proxy IP addresses from which eduMFA "
+"accepts the authenticated username in the 'Remote-User' HTTP header. "
+"Before eduMFA 3.0.0, the header is accepted from any IP address when this"
+" policy is unset."
+msgstr ""
 
 #: lib/policy.py
 msgid ""
@@ -1787,6 +1795,24 @@ msgstr ""
 #, python-format
 msgid "Your LDAP config seems to be OK, %i machine objects found."
 msgstr "您的LDAP配置似乎正常，%i机器对象已发现。"
+
+#: lib/policies/conditions.py
+msgid ""
+"Raise an error if the data that is required to check the condition is not"
+" available."
+msgstr ""
+
+#: lib/policies/conditions.py
+msgid ""
+"If the required data is not available, the condition is considered to be "
+"true. Hence, the policy is applied."
+msgstr ""
+
+#: lib/policies/conditions.py
+msgid ""
+"If the required data is not available, the condition is considered to be "
+"false. Hence, the policy is not applied."
+msgstr ""
 
 #: lib/resolvers/LDAPIdResolver.py
 #, python-brace-format

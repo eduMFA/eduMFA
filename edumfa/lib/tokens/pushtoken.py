@@ -33,7 +33,7 @@ import time
 import traceback
 from base64 import b32decode
 from binascii import Error as BinasciiError
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
 from cryptography.exceptions import InvalidSignature
@@ -412,7 +412,7 @@ class PushTokenClass(TokenClass):
                         ),
                         "group": GROUP.TOKEN,
                     },
-                    f"push_{ACTION.FORCE_APP_PIN}": {
+                    f"{cls.get_class_type()}_{ACTION.FORCE_APP_PIN}": {
                         "type": "bool",
                         "group": cls.get_policy_group(),
                         "desc": _(
@@ -797,7 +797,7 @@ class PushTokenClass(TokenClass):
         # We don't know if the passed timestamp is timezone aware. If no
         # timezone is passed, we assume UTC
         if ts.tzinfo:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
         else:
             now = datetime.utcnow()
         if not (now - td <= ts <= now + td):
