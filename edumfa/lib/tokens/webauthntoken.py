@@ -67,7 +67,7 @@ from edumfa.lib.utils import (
     is_true,
     to_unicode,
 )
-from edumfa.models import Challenge, JwtBlacklist
+from edumfa.models import Challenge, JwtBlocklist
 
 __doc__ = """
 WebAuthn  is the Web Authentication API specified by the FIDO Alliance.
@@ -1562,12 +1562,12 @@ class WebAuthnTokenClass(TokenClass):
                 )
                 reply_dict = {"message": "Invalid passkey challenge."}
                 return False, reply_dict
-            # Try to store the transaction id in the blacklist to prevent replay attacks, should trigger an IntegrityError or an OperationalError on duplicate inserts
+            # Try to store the transaction id in the blocklist to prevent replay attacks, should trigger an IntegrityError or an OperationalError on duplicate inserts
             expiration = datetime.datetime.fromtimestamp(
                 claims.get("exp"), tz=datetime.UTC
             )
             try:
-                JwtBlacklist(
+                JwtBlocklist(
                     expiration=expiration,
                     nonce=claims.get("nonce"),
                 ).save()
@@ -1665,7 +1665,7 @@ class WebAuthnTokenClass(TokenClass):
                     if not get_from_config(
                         "DisableAutoChallengeJanitor", "False", return_bool=True
                     ):
-                        JwtBlacklist.blacklist_janitor()
+                        JwtBlocklist.blocklist_janitor()
                     return True, reply_dict
                 else:
                     log.warning(
