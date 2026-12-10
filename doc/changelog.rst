@@ -142,7 +142,7 @@ Bug Fixes
   disabled when saving the token config.
 - Applied security updates to multiple libraries.
 
-See full `commit history <https://github.com/eduMFA/eduMFA/compare/v2.9.5...v2.9.6>`_.
+See full `commit history <https://github.com/eduMFA/eduMFA/compare/v2.9.6...v2.9.7>`_.
 
 eduMFA 2.9.6
 ------------
