@@ -8,6 +8,8 @@ import os
 import shutil
 import unittest
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import mock
 import OpenSSL.crypto
@@ -237,6 +239,19 @@ class LocalCATestCase(MyTestCase):
     Test the local CA connector
     """
 
+    def setUp(self) -> None:
+        super().setUp()
+        artifacts = TemporaryDirectory()
+        self.addCleanup(artifacts.cleanup)
+        self.csr_dir = Path(artifacts.name, "signing requests")
+        self.cert_dir = Path(artifacts.name, "issued certificates")
+        self.csr_dir.mkdir()
+        self.cert_dir.mkdir()
+        self.signing_options = {
+            ATTR.CSR_DIR: str(self.csr_dir),
+            ATTR.CERT_DIR: str(self.cert_dir),
+        }
+
     @classmethod
     def setUpClass(cls):
         # call parent
@@ -258,16 +273,10 @@ class LocalCATestCase(MyTestCase):
             os.remove(f)
 
         FILES = [
-            "DE_Bavaria_eduMFA_requester.localdomain.req",
-            "DE_Bavaria_eduMFA_requester.localdomain.pem",
-            "DE_Bavaria_eduMFA_usercert.pem",
-            "DE_Bavaria_eduMFA_usercert.req",
             "index.txt.attr.old",
             "index.txt.old",
             "serial.old",
             "crl.pem",
-            "Steve_Test.der",
-            "Steve_Test.txt",
         ]
         for f in FILES:
             try:
@@ -311,11 +320,13 @@ class LocalCATestCase(MyTestCase):
             }
         )
 
-        _r, cert = cacon.sign_request(
-            REQUEST,
-            {"CSRDir": "", "CertificateDir": "", "WorkingDir": cwd + "/" + WORKINGDIR},
-        )
+        _r, cert = cacon.sign_request(REQUEST, self.signing_options)
         serial = cert.get_serial_number()
+        (request_path,) = self.csr_dir.glob("*.req")
+        (cert_path,) = self.cert_dir.glob("*.pem")
+        self.assertNotIn("requester.localdomain", request_path.name)
+        self.assertNotIn("requester.localdomain", cert_path.name)
+        self.assertEqual(request_path.read_text(), REQUEST)
 
         self.assertEqual(
             "{0!r}".format(cert.get_issuer()),
@@ -380,7 +391,15 @@ class LocalCATestCase(MyTestCase):
             },
         )
 
-        _, cert = cacon.sign_request(REQUEST_USER)
+        relative_dirs = {
+            name: os.path.relpath(path, WORKINGDIR)
+            for name, path in self.signing_options.items()
+        }
+        _, cert = cacon.sign_request(
+            REQUEST_USER, {**relative_dirs, ATTR.WORKING_DIR: WORKINGDIR}
+        )
+        self.assertEqual(len(list(self.csr_dir.glob("*.req"))), 1)
+        self.assertEqual(len(list(self.cert_dir.glob("*.pem"))), 1)
         self.assertEqual(
             "{0!r}".format(cert.get_issuer()),
             "<X509Name object '/C=DE/ST=Bavaria/O=eduMFA/CN=eduMFA Test-CA'>",
@@ -402,7 +421,14 @@ class LocalCATestCase(MyTestCase):
             },
         )
 
-        _, cert = cacon.sign_request(SPKAC, options={"spkac": 1})
+        _, cert = cacon.sign_request(
+            SPKAC, options={**self.signing_options, "spkac": 1}
+        )
+        (request_path,) = self.csr_dir.glob("*.txt")
+        (cert_path,) = self.cert_dir.glob("*.der")
+        self.assertNotIn("Steve", request_path.name)
+        self.assertNotIn("Steve", cert_path.name)
+        self.assertEqual(request_path.read_text(), SPKAC)
         self.assertEqual(
             "{0!r}".format(cert.get_issuer()),
             "<X509Name object '/C=DE/ST=Bavaria/O=eduMFA/CN=eduMFA Test-CA'>",
@@ -411,6 +437,34 @@ class LocalCATestCase(MyTestCase):
             "{0!r}".format(cert.get_subject()),
             "<X509Name object '/CN=Steve Test/emailAddress=steve@openssl.org'>",
         )
+        cacon.sign_request(SPKAC, options={**self.signing_options, "spkac": 1})
+        self.assertEqual(len(list(self.csr_dir.glob("*.txt"))), 2)
+        self.assertEqual(len(list(self.cert_dir.glob("*.der"))), 2)
+
+    def test_failed_signing_removes_artifacts(self) -> None:
+        cacon = LocalCAConnector(
+            "localCA",
+            {
+                ATTR.CAKEY: CAKEY,
+                ATTR.CACERT: CACERT,
+                ATTR.OPENSSL_CNF: "missing-openssl.cnf",
+                ATTR.WORKING_DIR: str(Path(WORKINGDIR).absolute()),
+            },
+        )
+        with self.assertRaises(CAError):
+            cacon.sign_request(REQUEST, self.signing_options)
+        self.assertEqual(list(self.csr_dir.iterdir()), [])
+        self.assertEqual(list(self.cert_dir.iterdir()), [])
+
+    def test_missing_certificate_directory_removes_saved_request(self) -> None:
+        cacon = LocalCAConnector("localCA", {ATTR.CAKEY: CAKEY, ATTR.CACERT: CACERT})
+        self.cert_dir.rmdir()
+
+        with self.assertRaises(FileNotFoundError):
+            cacon.sign_request(REQUEST, self.signing_options)
+
+        self.assertEqual(list(self.csr_dir.iterdir()), [])
+        self.assertFalse(self.cert_dir.exists())
 
     def test_05_templates(self):
         cwd = os.getcwd()
@@ -429,7 +483,7 @@ class LocalCATestCase(MyTestCase):
         self.assertTrue("webserver" in templates)
         self.assertTrue("template3" in templates)
         _, cert = cacon.sign_request(
-            SPKAC, options={"spkac": 1, "template": "webserver"}
+            SPKAC, options={**self.signing_options, "spkac": 1, "template": "webserver"}
         )
         expires = to_unicode(cert.get_notAfter())
         import datetime
