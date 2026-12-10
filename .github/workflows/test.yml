@@ -5,7 +5,7 @@ permissions:
   
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'v[0-9]+.[0-9]+.x' ]
     paths:
     - '.github/workflows/test.yml'
     - 'edumfa/**/*.py'
