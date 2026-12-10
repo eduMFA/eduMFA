@@ -115,6 +115,28 @@ Upgrade Notes
   with their encrypted credential id. Downgrading the schema encrypts the 
   credential ids again.
 
+eduMFA 2.9.7
+------------
+
+This release fixes high-impact security issues.
+
+Bug Fixes
+~~~~~~~~~
+
+- Fixed a vulnerability allowing users to bypass the second factor if there is
+  no ``user`` policy defined, see
+  `advisory <https://github.com/eduMFA/eduMFA/security/advisories/GHSA-7wph-vx9q-38pm>`_.
+- Fixed a vulnerability allowing users to modify other users tokens, see
+  `advisory <https://github.com/eduMFA/eduMFA/security/advisories/GHSA-h72q-mwj5-hr84>`_.
+- Fixed a vulnerability allowing attackers to write to arbitrary files ending in
+  ``.req`` or ``.txt``, see
+  `advisory <https://github.com/eduMFA/eduMFA/security/advisories/GHSA-9xp2-jcph-4w82>`_.
+- Fixed the default for ``totp.useTimeshift`` unintentionally being set to
+  disabled when saving the token config.
+- Applied security updates to multiple libraries.
+
+See full `commit history <https://github.com/eduMFA/eduMFA/compare/v2.9.5...v2.9.6>`_.
+
 eduMFA 2.9.6
 ------------
 
