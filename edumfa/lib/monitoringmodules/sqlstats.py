@@ -147,6 +147,13 @@ class Monitoring(MonitoringBase):
         date_strings: bool = False,
         max_points: int | None = None,
     ) -> list[tuple[datetime.datetime, int]]:
+        """
+        Return values in timestamp order, optionally limiting SQL candidates.
+
+        max_points is a candidate budget of at least MIN_SAMPLE_POINTS, including
+        the endpoints. It can exceed the API's final output limit because LTTB
+        reduces these candidates again. None requests the complete history.
+        """
         if max_points is not None and max_points < MIN_SAMPLE_POINTS:
             raise ValueError("max_points must be at least 3")
 
@@ -176,6 +183,8 @@ class Monitoring(MonitoringBase):
             log.error("could not fetch monitoring values")
             log.debug(traceback.format_exc())
             self.session.rollback()
+            # Preserve legacy unlimited-read behavior while allowing chart
+            # requests to distinguish a failed query from an empty time range.
             if max_points is not None:
                 raise
 
@@ -191,7 +200,12 @@ class Monitoring(MonitoringBase):
         end_timestamp: datetime.datetime | None,
         max_points: int,
     ) -> list[tuple[datetime.datetime, int]]:
-        """Return at most max_points candidates from the requested time range."""
+        """
+        Return at most max_points candidates, including the range endpoints.
+
+        The budget must be at least MIN_SAMPLE_POINTS. The API supplies a larger
+        candidate budget than its requested final LTTB output count.
+        """
         return self.get_values(
             stats_key, start_timestamp, end_timestamp, max_points=max_points
         )
@@ -200,7 +214,18 @@ class Monitoring(MonitoringBase):
     def _sample_values(
         query: Select[tuple[datetime.datetime, int]], max_points: int
     ) -> Select[tuple[datetime.datetime, int]]:
-        """Keep the endpoints and the extrema of consecutive interior buckets."""
+        """
+        Build a single query returning at most max_points candidate rows.
+
+        First number the time-ordered rows and count the history in one snapshot.
+        Then separate the endpoints and split the interior into equal-sized
+        buckets. Finally rank each bucket by value to retain its minimum and
+        maximum, resolving ties by timestamp order.
+
+        Each bucket uses at most two slots after reserving the two endpoints.
+        For a three-point budget, keep just the interior maximum. Histories
+        already within the budget pass through unchanged.
+        """
         bucket_count = max(1, (max_points - 2) // 2)
         ordered = query.add_columns(
             func.row_number()
@@ -237,6 +262,7 @@ class Monitoring(MonitoringBase):
             ranked.c.endpoint,
             ranked.c.max_rank == 1,
         ]
+        # With three slots, the two endpoints leave room for only one extremum.
         if max_points > MIN_SAMPLE_POINTS:
             keep.append(ranked.c.min_rank == 1)
         return (
