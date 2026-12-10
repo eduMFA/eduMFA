@@ -28,10 +28,10 @@ total_tokens and user_with_token <= assigned_tokens <= total_tokens.
 This is vibecoded and meant for stress testing the monitoring visualisation.
 
 Examples:
-    .venv/bin/python tools/fill_monitoringstats.py fill --interval-minutes 5 --years 5
-    .venv/bin/python tools/fill_monitoringstats.py fill --interval-minutes 5 --count 1000
-    .venv/bin/python tools/fill_monitoringstats.py delete-years 2021 2023
-    .venv/bin/python tools/fill_monitoringstats.py empty
+    uv run python tools/dev/fill_monitoringstats.py fill --interval-minutes 5 --years 5
+    uv run python tools/dev/fill_monitoringstats.py fill --interval-minutes 5 --count 1000
+    uv run python tools/dev/fill_monitoringstats.py delete-years 2021 2023
+    uv run python tools/dev/fill_monitoringstats.py empty
 """
 
 import argparse
