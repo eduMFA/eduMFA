@@ -15,6 +15,28 @@ For version-to-version upgrade steps, see :ref:`migration_guides`.
 
    This is tracked in `issue #1124 <https://github.com/eduMFA/eduMFA/issues/1124>`_.
 
+eduMFA 2.9.7
+------------
+
+This release fixes high-impact security issues.
+
+Bug Fixes
+~~~~~~~~~
+
+- Fixed a vulnerability allowing users to bypass the second factor if there is
+  no ``user`` policy defined, see
+  `advisory <https://github.com/eduMFA/eduMFA/security/advisories/GHSA-7wph-vx9q-38pm>`_.
+- Fixed a vulnerability allowing users to modify other users tokens, see
+  `advisory <https://github.com/eduMFA/eduMFA/security/advisories/GHSA-h72q-mwj5-hr84>`_.
+- Fixed a vulnerability allowing attackers to write to arbitrary files ending in
+  ``.req`` or ``.txt``, see
+  `advisory <https://github.com/eduMFA/eduMFA/security/advisories/GHSA-9xp2-jcph-4w82>`_.
+- Fixed the default for ``totp.useTimeShift`` unintentionally being set to
+  disabled when saving the token config.
+- Applied security updates to multiple libraries.
+
+See full `commit history <https://github.com/eduMFA/eduMFA/compare/v2.9.6...v2.9.7>`_.
+
 eduMFA 2.9.6
 ------------
 
