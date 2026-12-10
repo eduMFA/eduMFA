@@ -134,7 +134,7 @@ myApp.directive("timelineChart", function () {
           responsive: true,
           maintainAspectRatio: false,
           interaction: {
-            mode: "index",
+            mode: "nearest",
             intersect: false,
           },
           plugins: {

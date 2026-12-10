@@ -141,7 +141,7 @@ def generate_series(interval_minutes, seed, years=None, count=None):
     return series
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -214,6 +214,8 @@ def main():
     args = parser.parse_args()
 
     if args.command == "fill":
+        if args.batch_size <= 0:
+            parser.error("--batch-size must be positive")
         if args.interval_minutes <= 0:
             parser.error("--interval-minutes must be positive")
         if args.count is not None and args.count <= 0:
