@@ -91,7 +91,8 @@
           <li
             role="presentation"
             ng-class="{active: $state.includes('token.lost')}"
-            ng-show="($state.includes('token.details')||
+            ng-show="loggedInUser.role == 'admin' &&
+                            ($state.includes('token.details')||
                         $state.includes('token.lost')) &&
                         checkRight('losttoken')"
           >

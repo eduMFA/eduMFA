@@ -1151,6 +1151,7 @@ def copyuser_api():
 
 
 @token_blueprint.route("/lost/<serial>", methods=["POST"])
+@admin_required
 @prepolicy(check_base_action, request, action=ACTION.LOSTTOKEN)
 @event("token_lost", request, g)
 @log_with(log)
@@ -1160,14 +1161,14 @@ def lost_api(serial=None):
     This new token gets the new serial number "lost<old-serial>" and
     a certain validity period and the PIN of the lost token.
 
-    This method can be called by either the admin or the user on his own tokens.
+    This endpoint requires the administrator role and is subject to the
+    losttoken admin policy.
 
     You can call the function like this:
         POST /token/lost/serial
 
-    :jsonparam basestring serial: the serial number of the lost token.
-    :return: returns value=dictionary in case of success
-    :rtype: bool
+    :param serial: the serial number of the lost token
+    :return: returns value=dictionary with new pw token in case of success
     """
     # check if a user is given, that the user matches the token owner.
     g.audit_object.log({"serial": serial})

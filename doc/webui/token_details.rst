@@ -22,8 +22,8 @@ Lost token
 
 .. index:: Lost token
 
-When a user has lost a token, the administrator or the user can create a
-temporary password token for the user to login.
+When a user has lost a token, the administrator can create a temporary password
+token for the user to login.
 
 The administrator or a privileged helpdesk user with a :ref:`lost_token` policy
 has to select the token that was lost and click the button ``Lost token``.
