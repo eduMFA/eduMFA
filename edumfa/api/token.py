@@ -1167,9 +1167,8 @@ def lost_api(serial=None):
     You can call the function like this:
         POST /token/lost/serial
 
-    :jsonparam basestring serial: the serial number of the lost token.
-    :return: returns value=dictionary in case of success
-    :rtype: bool
+    :param serial: the serial number of the lost token
+    :return: returns value=dictionary with new pw token in case of success
     """
     # check if a user is given, that the user matches the token owner.
     g.audit_object.log({"serial": serial})
