@@ -43,7 +43,7 @@ myApp.controller("monitoringController", [
     ];
 
     $scope.tokenTimeline = angular.copy(emptyDefaultTimeline);
-    $scope.selectedTimeFrame = $scope.timeFrame[0];
+    $scope.selectedTimeFrame = $scope.timeFrame[1];
 
     var datasetStatusMap = {};
     var requestSeq = {};
@@ -325,7 +325,7 @@ myApp.controller("monitoringController", [
     $scope.$on("piReload", function () {
       if (AuthFactory.checkRight("statistics_read")) {
         cancelDatasetRequests();
-        $scope.selectedTimeFrame = $scope.timeFrame[0];
+        $scope.selectedTimeFrame = $scope.timeFrame[1];
         $scope.tokenTimeline = angular.copy(emptyDefaultTimeline);
         getAvailableStatsKeys();
       }

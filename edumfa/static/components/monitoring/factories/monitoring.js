@@ -85,6 +85,7 @@ myApp.directive("timelineChart", function () {
     restrict: "E",
     scope: {
       tokenTimeline: "=",
+      showTime: "<",
     },
     template: `
             <div class="chartOuter">
@@ -152,7 +153,11 @@ myApp.directive("timelineChart", function () {
                 callback: function (value) {
                   const d = new Date(value);
                   const pad = (n) => String(n).padStart(2, "0");
-                  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+                  const date = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+                  if (scope.showTime) {
+                    return `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+                  }
+                  return date;
                 },
                 autoSkip: true,
               },
@@ -170,6 +175,9 @@ myApp.directive("timelineChart", function () {
         },
         true,
       );
+      scope.$watch("showTime", function () {
+        chart.update();
+      });
       scope.$on("$destroy", function () {
         chart.destroy();
       });

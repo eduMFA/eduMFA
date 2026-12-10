@@ -401,7 +401,10 @@
               </div>
             </div>
           </div>
-          <timeline-chart token-timeline="tokenTimeline"></timeline-chart>
+          <timeline-chart
+            token-timeline="tokenTimeline"
+            show-time="selectedTimeFrame.unit === 'hour'"
+          ></timeline-chart>
         </div>
       </div>
     </div>
