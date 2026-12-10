@@ -45,9 +45,9 @@ myApp.controller("monitoringController", [
     $scope.tokenTimeline = angular.copy(emptyDefaultTimeline);
     $scope.selectedTimeFrame = $scope.timeFrame[1];
 
-    var datasetStatusMap = {};
-    var requestSeq = {};
-    var statsKeysSeq = 0;
+    let datasetStatusMap = {};
+    const requestSeq = {};
+    let statsKeysSeq = 0;
 
     function keyToHash(key) {
       const enc = new TextEncoder();
@@ -66,9 +66,10 @@ myApp.controller("monitoringController", [
     }
 
     function getStyle(sk) {
-      var hash = keyToHash(sk);
-      var colorIndex = hash % colorScheme.length;
-      var dashIndex = Math.floor(hash / colorScheme.length) % dashStyles.length;
+      const hash = keyToHash(sk);
+      const colorIndex = hash % colorScheme.length;
+      const dashIndex =
+        Math.floor(hash / colorScheme.length) % dashStyles.length;
       return {
         color: colorScheme[colorIndex],
         ...dashStyles[dashIndex],
@@ -76,18 +77,18 @@ myApp.controller("monitoringController", [
     }
 
     function calculateDate(year, month, day) {
-      var lastDay = new Date(year, month + 1, 0).getDate();
+      const lastDay = new Date(year, month + 1, 0).getDate();
       day = Math.min(day, lastDay);
       return new Date(year, month, day);
     }
 
     function getStartTime(selectedTimeFrame) {
-      var today = new Date();
-      var day = today.getDate();
-      var month = today.getMonth();
-      var year = today.getFullYear();
-      var unit = selectedTimeFrame.unit;
-      var amount = selectedTimeFrame.amount;
+      const today = new Date();
+      let day = today.getDate();
+      let month = today.getMonth();
+      let year = today.getFullYear();
+      const unit = selectedTimeFrame.unit;
+      const amount = selectedTimeFrame.amount;
 
       if (unit === null) {
         return null;
@@ -110,9 +111,9 @@ myApp.controller("monitoringController", [
     }
 
     function isStillRelevant(sk, timeFrame) {
-      var stillSelected = sk.selected;
-      var sameTimeFrame = $scope.selectedTimeFrame.label === timeFrame;
-      var notInDataset = !$scope.tokenTimeline.data.datasets.some(
+      const stillSelected = sk.selected;
+      const sameTimeFrame = $scope.selectedTimeFrame.label === timeFrame;
+      const notInDataset = !$scope.tokenTimeline.data.datasets.some(
         (ds) => ds.label === sk.name,
       );
       return stillSelected && sameTimeFrame && notInDataset;
@@ -139,7 +140,7 @@ myApp.controller("monitoringController", [
     }
 
     function extractDetail(error) {
-      var res = error && error.data && error.data.result;
+      const res = error && error.data && error.data.result;
       return (
         (res && res.error && res.error.message) ||
         (error && error.statusText) ||
@@ -156,8 +157,8 @@ myApp.controller("monitoringController", [
     };
 
     function getAvailableStatsKeys() {
-      var seq = ++statsKeysSeq;
-      var isCurrent = function () {
+      const seq = ++statsKeysSeq;
+      const isCurrent = function () {
         return seq === statsKeysSeq;
       };
       $scope.statsKeysState = STATUS.LOADING;
@@ -166,9 +167,9 @@ myApp.controller("monitoringController", [
         function (data) {
           if (!isCurrent()) return;
           try {
-            var d = ((data && data.result && data.result.value) || []).sort();
-            var newList = d.map(function (sk) {
-              var style = getStyle(sk) || {};
+            const d = ((data && data.result && data.result.value) || []).sort();
+            const newList = d.map(function (sk) {
+              const style = getStyle(sk) || {};
               return {
                 id: sk,
                 name: sk,
@@ -198,14 +199,14 @@ myApp.controller("monitoringController", [
     }
 
     function getDataset(sk, callback) {
-      var startTime = getStartTime($scope.selectedTimeFrame);
-      var key = statusKey(sk.name);
-      var current = datasetStatusMap[key];
+      const startTime = getStartTime($scope.selectedTimeFrame);
+      const key = statusKey(sk.name);
+      const current = datasetStatusMap[key];
       if (current && current.state === STATUS.LOADING) {
         return;
       }
-      var seq = (requestSeq[key] = (requestSeq[key] || 0) + 1);
-      var isCurrent = function () {
+      const seq = (requestSeq[key] = (requestSeq[key] || 0) + 1);
+      const isCurrent = function () {
         return requestSeq[key] === seq;
       };
       setStatus(key, STATUS.LOADING);
@@ -215,15 +216,15 @@ myApp.controller("monitoringController", [
         key,
         function (data) {
           if (!isCurrent()) return;
-          var d = data.result.value;
-          var points = d
+          const d = data.result.value;
+          const points = d
             .map((e) => ({ x: new Date(e[0]).getTime(), y: e[1] }))
             .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
             .sort((a, b) => a.x - b.x);
           if (points.length === 1 && sk.pointStyle === false) {
             sk.pointStyle = "circle";
           }
-          var dataset = {
+          const dataset = {
             label: sk.name,
             data: points,
             borderColor: sk.color,
@@ -231,10 +232,10 @@ myApp.controller("monitoringController", [
             pointBackgroundColor: sk.color,
             pointBorderColor: "#fff",
             borderDash: sk.borderDash,
-            pointStyle: sk.pointStyle,
+            pointStyle: sk.pointStyle || "circle",
             hidden: false,
             pointBorderWidth: 0.75,
-            pointRadius: 2.5,
+            pointRadius: sk.pointStyle === false ? 0 : 2.5,
             pointHoverRadius: 5,
             pointHitRadius: 6,
             borderWidth: 2,
@@ -254,7 +255,7 @@ myApp.controller("monitoringController", [
     }
 
     function addToTimeline(sk) {
-      var timeFrame = $scope.selectedTimeFrame.label;
+      const timeFrame = $scope.selectedTimeFrame.label;
       getDataset(sk, function (dataset) {
         if (isStillRelevant(sk, timeFrame)) {
           applyVisibility(sk, dataset);
@@ -266,7 +267,7 @@ myApp.controller("monitoringController", [
     }
 
     function removeFromTimeline(ds) {
-      var index = $scope.tokenTimeline.data.datasets.findIndex(
+      const index = $scope.tokenTimeline.data.datasets.findIndex(
         (d) => d.label === ds.label,
       );
       if (index > -1) {
@@ -276,8 +277,8 @@ myApp.controller("monitoringController", [
 
     $scope.syncSelection = function () {
       $scope.availableStatsKeys.forEach(function (sk) {
-        var key = statusKey(sk.name);
-        var dataset = $scope.tokenTimeline.data.datasets.find(
+        const key = statusKey(sk.name);
+        const dataset = $scope.tokenTimeline.data.datasets.find(
           (ds) => ds.label === sk.name,
         );
         if (sk.selected) {
