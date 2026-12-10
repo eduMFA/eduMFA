@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# pyright: strict
 #
 # License:  AGPLv3
 # This file is part of eduMFA.
@@ -37,15 +38,16 @@ import argparse
 import random
 import sys
 from datetime import UTC, datetime, timedelta
+from typing import TypedDict, cast
 
-from sqlalchemy import delete, func, insert
+from sqlalchemy import Column, CursorResult, delete, func, insert
 
 from edumfa.app import create_app
 from edumfa.models import MonitoringStats, db
 
 # The stats keys written by the "SimpleStats" periodic task
 # (see edumfa/lib/task/simplestats.py and the periodictaskoption table).
-STATS_KEYS = [
+STATS_KEYS: list[str] = [
     "total_tokens",
     "hardware_tokens",
     "software_tokens",
@@ -55,7 +57,29 @@ STATS_KEYS = [
 ]
 
 
-def generate_series(interval_minutes, seed, years=None, count=None):
+class Arguments(argparse.Namespace):
+    command: str
+    interval_minutes: int
+    years: float | None
+    count: int | None
+    seed: int
+    batch_size: int
+    keep_existing: bool
+    delete_years: list[int]
+
+
+class MonitoringRow(TypedDict):
+    timestamp: datetime
+    stats_key: str
+    stats_value: int
+
+
+def generate_series(
+    interval_minutes: int,
+    seed: int,
+    years: float | None = None,
+    count: int | None = None,
+) -> list[tuple[datetime, dict[str, int]]]:
     """
     Generate (timestamp, {stats_key: value}) pairs, as if the SimpleStats
     task had run every ``interval_minutes``, ending now. Either ``years``
@@ -77,8 +101,10 @@ def generate_series(interval_minutes, seed, years=None, count=None):
     step = timedelta(minutes=interval_minutes)
     if count is not None:
         n_steps = count - 1
-    else:
+    elif years is not None:
         n_steps = int(timedelta(days=int(years * 365.25)) / step)
+    else:
+        raise ValueError("one of years or count is required")
     start = now - n_steps * step
 
     # Random-walk state. Drift per step is chosen so that the token count
@@ -90,7 +116,7 @@ def generate_series(interval_minutes, seed, years=None, count=None):
     hw_assigned_share = 0.60  # share of hardware tokens that are assigned
     users_frac = 0.85  # users with token vs. assigned tokens
 
-    series = []
+    series: list[tuple[datetime, dict[str, int]]] = []
     ts = start
     for _ in range(n_steps + 1):
         # Random walk with positive drift and noise; occasional campaign jump
@@ -198,7 +224,7 @@ def main() -> int:
         help="Delete monitoringstats entries that fall into the given calendar year(s)",
     )
     delete_years_parser.add_argument(
-        "years",
+        "delete_years",
         nargs="+",
         type=int,
         metavar="YEAR",
@@ -211,7 +237,7 @@ def main() -> int:
         parser.print_help()
         return 0
 
-    args = parser.parse_args()
+    args = parser.parse_args(namespace=Arguments())
 
     if args.command == "fill":
         if args.batch_size <= 0:
@@ -226,7 +252,7 @@ def main() -> int:
             if args.years <= 0:
                 parser.error("--years must be positive")
     if args.command == "delete-years":
-        for year in args.years:
+        for year in args.delete_years:
             if not 1 <= year <= 9999:
                 parser.error(f"invalid year: {year}")
 
@@ -235,15 +261,20 @@ def main() -> int:
     print(f"Database: {app.config['SQLALCHEMY_DATABASE_URI']}")
 
     with app.app_context():
+        monitoring_table = db.metadata.tables[MonitoringStats.__tablename__]
+        timestamp_column = cast(Column[datetime], monitoring_table.c.timestamp)
         if args.command == "empty":
-            deleted = db.session.execute(delete(MonitoringStats)).rowcount
+            deleted = cast(
+                CursorResult[tuple[()]],
+                db.session.execute(delete(monitoring_table)),
+            ).rowcount
             db.session.commit()
             print(f"Deleted all {deleted} rows from monitoringstats.")
             return 0
 
         if args.command == "delete-years":
             total = 0
-            for year in args.years:
+            for year in args.delete_years:
                 # Compare against a timestamp range (instead of extracting the
                 # year in SQL) so this works on all supported databases and can
                 # use the index on the timestamp column. Both bounds are
@@ -252,11 +283,14 @@ def main() -> int:
                 # seconds part (SQLite compares them as strings).
                 start = datetime(year, 1, 1) - timedelta(microseconds=1)
                 end = datetime(year + 1, 1, 1) - timedelta(microseconds=1)
-                deleted = db.session.execute(
-                    delete(MonitoringStats).where(
-                        MonitoringStats.timestamp > start,
-                        MonitoringStats.timestamp <= end,
-                    )
+                deleted = cast(
+                    CursorResult[tuple[()]],
+                    db.session.execute(
+                        delete(monitoring_table).where(
+                            timestamp_column > start,
+                            timestamp_column <= end,
+                        )
+                    ),
                 ).rowcount
                 db.session.commit()
                 total += deleted
@@ -282,17 +316,20 @@ def main() -> int:
             )
 
         if not args.keep_existing:
-            deleted = db.session.execute(
-                delete(MonitoringStats).where(
-                    MonitoringStats.timestamp >= start, MonitoringStats.timestamp <= end
-                )
+            deleted = cast(
+                CursorResult[tuple[()]],
+                db.session.execute(
+                    delete(monitoring_table).where(
+                        timestamp_column >= start, timestamp_column <= end
+                    )
+                ),
             ).rowcount
             db.session.commit()
             print(f"Deleted {deleted} existing rows in the generated time range")
 
         inserted = 0
         for i in range(0, len(series), args.batch_size):
-            batch = [
+            batch: list[MonitoringRow] = [
                 {"timestamp": ts, "stats_key": key, "stats_value": values[key]}
                 for ts, values in series[i : i + args.batch_size]
                 for key in STATS_KEYS
