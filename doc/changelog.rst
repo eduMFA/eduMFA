@@ -115,6 +115,13 @@ Upgrade Notes
   with their encrypted credential id. Downgrading the schema encrypts the 
   credential ids again.
 
+eduMFA 2.9.8
+------------
+
+This release contains no functional changes but fixes a CI issue with uploading
+to PyPi. This causes version 2.9.7 to not be available there.
+
+
 eduMFA 2.9.7
 ------------
 
