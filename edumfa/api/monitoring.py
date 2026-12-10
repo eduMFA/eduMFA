@@ -33,7 +33,6 @@ from edumfa.api.lib.prepolicy import check_base_action, prepolicy
 from edumfa.api.lib.utils import getParam, send_result
 from edumfa.lib.error import ParameterError
 from edumfa.lib.log import log_with
-from edumfa.lib.lttb import lttb
 from edumfa.lib.monitoringstats import (
     delete_stats,
     get_last_value,
@@ -44,13 +43,13 @@ from edumfa.lib.policy import ACTION
 from edumfa.lib.token import count_users_with_token
 from edumfa.lib.tokenclass import AUTH_DATE_FORMAT
 from edumfa.lib.utils import parse_legacy_time
+from edumfa.lib.utils.lttb import MIN_SAMPLE_POINTS, lttb
 
 log = logging.getLogger(__name__)
 
 monitoring_blueprint = Blueprint("monitoring_blueprint", __name__)
 
 
-MIN_DOWNSAMPLE_POINTS = 3
 MAX_DOWNSAMPLE_POINTS = 10_000
 LTTB_CANDIDATE_MULTIPLIER = 10
 
@@ -64,9 +63,9 @@ def _parse_max_points(value: object) -> int | None:
         max_points = int(value)
     except ValueError as ex:
         raise ParameterError("max_points must be an integer") from ex
-    if not MIN_DOWNSAMPLE_POINTS <= max_points <= MAX_DOWNSAMPLE_POINTS:
+    if not MIN_SAMPLE_POINTS <= max_points <= MAX_DOWNSAMPLE_POINTS:
         raise ParameterError(
-            f"max_points must be between {MIN_DOWNSAMPLE_POINTS} "
+            f"max_points must be between {MIN_SAMPLE_POINTS} "
             f"and {MAX_DOWNSAMPLE_POINTS}"
         )
     return max_points

@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from edumfa.lib.lttb import lttb
+from edumfa.lib.utils.lttb import lttb
 
 
 class LTTBTestCase(unittest.TestCase):

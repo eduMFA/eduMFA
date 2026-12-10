@@ -33,6 +33,7 @@ from edumfa.lib.lifecycle import register_finalizer
 from edumfa.lib.monitoringmodules.base import Monitoring as MonitoringBase
 from edumfa.lib.pooling import get_engine
 from edumfa.lib.utils import censor_connect_string, convert_timestamp_to_utc
+from edumfa.lib.utils.lttb import MIN_SAMPLE_POINTS
 from edumfa.models import MonitoringStats
 
 log = logging.getLogger(__name__)
@@ -146,7 +147,7 @@ class Monitoring(MonitoringBase):
         date_strings: bool = False,
         max_points: int | None = None,
     ) -> list[tuple[datetime.datetime, int]]:
-        if max_points is not None and max_points < 3:
+        if max_points is not None and max_points < MIN_SAMPLE_POINTS:
             raise ValueError("max_points must be at least 3")
 
         values: list[tuple[datetime.datetime, int]] = []
@@ -236,7 +237,7 @@ class Monitoring(MonitoringBase):
             ranked.c.endpoint,
             ranked.c.max_rank == 1,
         ]
-        if max_points > 3:
+        if max_points > MIN_SAMPLE_POINTS:
             keep.append(ranked.c.min_rank == 1)
         return (
             select(ranked.c.timestamp, ranked.c.stats_value)
