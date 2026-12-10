@@ -18,10 +18,10 @@ import sys
 # built documents.
 #
 # The short X.Y version.
-version = "2.9.8"
+version = "2.10.0"
 # The full version, including alpha/beta/rc tags.
 # release = '2.16dev5'
-release = version
+release = "2.10.0a"
 
 
 # If extensions (or modules to document with autodoc) are in another directory,
