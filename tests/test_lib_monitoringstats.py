@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from dateutil.tz import tzlocal, tzutc
 
+from edumfa.lib.monitoringmodules.base import Monitoring as MonitoringBase
 from edumfa.lib.monitoringstats import (
     delete_stats,
     get_last_value,
@@ -171,9 +172,16 @@ class TokenModelTestCase(MyTestCase):
             ) -> list[tuple[datetime.datetime, int]]:
                 return expected
 
-        with patch(
-            "edumfa.lib.monitoringstats._get_monitoring",
-            return_value=LegacyMonitoring(),
-        ):
-            self.assertEqual(expected, get_values("legacy"))
-            self.assertEqual(expected, get_values("legacy", max_points=30))
+        class LegacySubclass(LegacyMonitoring, MonitoringBase):
+            pass
+
+        for backend in (LegacyMonitoring(), LegacySubclass()):
+            with (
+                self.subTest(backend=type(backend).__name__),
+                patch(
+                    "edumfa.lib.monitoringstats._get_monitoring",
+                    return_value=backend,
+                ),
+            ):
+                self.assertEqual(expected, get_values("legacy"))
+                self.assertEqual(expected, get_values("legacy", max_points=30))

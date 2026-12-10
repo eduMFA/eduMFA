@@ -121,11 +121,13 @@ def get_values(
     :type start_timestamp: timezone-aware datetime object
     :param end_timestamp: the end of the timespan, inclusive
     :type end_timestamp: timezone-aware datetime object
-    :param max_points: upper bound for backends that provide get_sampled_values
+    :param max_points: candidate budget for backends that support bounded reads
     :return: list of tuples, with timestamps being timezone-aware UTC datetime objects
     """
     monitoring_obj = _get_monitoring()
     if max_points is not None:
+        # Configured third-party backends may predate the optional hook and may
+        # implement the interface without inheriting the base class.
         get_sampled_values = getattr(monitoring_obj, "get_sampled_values", None)
         if callable(get_sampled_values):
             return get_sampled_values(

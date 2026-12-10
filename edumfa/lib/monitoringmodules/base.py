@@ -27,6 +27,7 @@ tuples of (timestamp, status key, status value)
 A monitoring module needs to provide the possibility to write new data,
 return all available keys, return the last data. 
 """
+import datetime
 import logging
 
 log = logging.getLogger(__name__)
@@ -45,7 +46,12 @@ class Monitoring:
         """
         return []
 
-    def get_values(self, stats_key, start_timestamp=None, end_timestamp=None):
+    def get_values(
+        self,
+        stats_key: str,
+        start_timestamp: datetime.datetime | None = None,
+        end_timestamp: datetime.datetime | None = None,
+    ) -> list[tuple[datetime.datetime, int]]:
         """
         Return a list of tuples of (timestamp, value) for the requested stats_key.
 
@@ -57,6 +63,23 @@ class Monitoring:
         :return:
         """
         return []
+
+    def get_sampled_values(
+        self,
+        stats_key: str,
+        start_timestamp: datetime.datetime | None,
+        end_timestamp: datetime.datetime | None,
+        max_points: int,
+    ) -> list[tuple[datetime.datetime, int]]:
+        """
+        Return candidates for a sampled read.
+
+        Backends can override this method to fetch at most max_points candidates
+        directly from storage. The budget includes both range endpoints and
+        must be at least three. The default delegates to get_values so existing
+        subclasses keep working; the caller performs final downsampling.
+        """
+        return self.get_values(stats_key, start_timestamp, end_timestamp)
 
     def get_last_value(self, stats_key):
         """
