@@ -1,3 +1,9 @@
+edumfa-server (2.9.8{{CODENAME}}) {{CODENAME}}; urgency=high
+
+  * update version number
+
+ -- eduMFA <edumfa-dev@listserv.dfn.de>  Thu, 10 Dec 2026 11:54:04 +0100
+
 edumfa-server (2.9.7{{CODENAME}}) {{CODENAME}}; urgency=high
 
   * update version number
