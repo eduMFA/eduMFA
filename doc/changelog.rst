@@ -14,13 +14,10 @@ For version-to-version upgrade steps, see :ref:`migration_guides`.
 
    This is tracked in `issue #1124 <https://github.com/eduMFA/eduMFA/issues/1124>`_.
 
-eduMFA 2.X.Y (unreleased)
---------------------------
-
 .. _deprecations_3_0:
 
 Deprecations for eduMFA 3.0.0
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-----------------------------
 
 The following changes are planned for eduMFA 3.0.0. See
 `the release tracking issue <https://github.com/eduMFA/eduMFA/issues/875>`_
@@ -78,8 +75,8 @@ for the current status.
   both ``edumfa-token-janitor cleanupchallenges`` and
   ``edumfa-token-janitor cleanupjwtblocklist`` as cronjobs before upgrading.
   See :ref:`system_config` for scheduling guidance.
-* **Management commands.** The ``edumfa-manage`` banner and the ``createdb``
-  alias are planned for removal. Update scripts to call
+* **Management commands.** The ``edumfa-manage`` banner and the ``createdb`` and
+  ``dropdb`` alias are planned for removal. Update scripts to call
   ``edumfa-manage create_tables`` and avoid relying on banner output.
   The schema upgrade ``--skipstamp`` flag is also planned for removal.
 * **Subscriptions and welcome dialogs.** The remaining code inherited from
@@ -90,30 +87,92 @@ Server logs report deprecated token enrollments and flag deprecated actions
 in active and inactive policies, including the timeshift ``default``
 selection, and editable resolvers when loading configuration.
 
+eduMFA 2.10.0
+-------------
+
+This release brings several performance improvements, new reporting features as
+well as a way to configure how policies should behave when condition data is
+missing.
+
+Starting from this release, eduMFA now also has explicitly supported database
+systems. This should improve reliability and correctness. Issues and feature
+requests regarding non-supported databases will be closed.
+Please see :ref:`choosing_a_database`.
+
+Finally, the next major release of eduMFA is coming closer, and with it, we want
+to pave the way for focusing our resources to the features that matter. This
+means removing features which are not used. The result should be less code paths
+and with it, a possibility to remove complex and potential vulnerable legacy
+code paths from eduMFA. **If you do use any of the features planned for
+removal**, please tell us about your use case in the linked issue (or add a
+reaction to an existing comment to show your support).
+
+See the deprecation list :ref:`above <deprecations_3_0>`.
+
+Upgrade Notes
+~~~~~~~~~~~~~
+
+- This release updates SQLAlchemy, which now defaults to Psycopg 3 for
+  ``postgresql://`` connections.
+  Replace existing ``postgresql://`` or ``postgresql+psycopg2://`` URLs with
+  ``postgresql+psycopg://``, including any separate audit, monitoring, or SQL
+  resolver connections. For Docker, change the ``DB_DRIVER`` variable
+  to ``DB_DRIVER=postgresql+psycopg``. The PostgreSQL driver is now installed by
+  default, the ``postgres``
+  installation extra has been removed. ``psycopg2`` will continue working, but
+  is not tested as part of our new database testing system. See
+  :ref:`postgresdb`.
+- The database migration decrypts the credential id of all existing WebAuthn
+  tokens once. This might take some time.
+
+Highlights
+~~~~~~~~~~
+
+.. figure:: images/changelog_2.10.0_chart.png
+   :width: 700
+
+   *New visualisation tool for Periodic Tasks*
+
+- Added a new visualisation tool for data collected by :ref:`periodic_tasks`.
+- Added a widget to the admin dashboard which allows counting users with a
+  token including filtering options.
+- Added an option to disable client tracking and cleanup of challenges on every
+  authentication. This should help with performance on large instances and is
+  likely becoming the default in the next major version. See
+  :ref:`sysconf_disable_challenge_janitor`.
+- Added a new "handle missing data" field to policy conditions, which configures
+  the behaviour when e.g. a HTTP Header does not exist. The default is still to
+  abort the request if that field can't be found.
+- Added a ``remote_user_trusted_proxies`` policy to restrict which proxies are
+  allowed to pass the ``Remote-User`` header.
+- Added unauthenticated health check endpoints ``/health/live`` and
+  ``/health/ready`` for load balancers and orchestration probes.
+- Added a ``resolve_users`` parameter to the token list API to skip resolving
+  users when listing many tokens.
+- Added a config option to configure the sleeptime after a failed request of an
+  LDAP resolver.
+- More policy properties are now validated at creation time.
+- The server launch command in the container image is now set as ``CMD``. This
+  enables changing the gunicorn parameter or running something different than
+  the server itself.
+- Multiple new settings for the container image.
+
 Changes
 ~~~~~~~
 
+- Added support for Python 3.15 and dropped support for Python 3.10.
+- Added support for Ubuntu 26.04 and dropped Ubuntu 22.04.
 - The credential id of WebAuthn tokens is no longer stored encrypted. It is
   public information that is sent to the client with every authentication
   request, so encrypting it only cost time. This removes one decryption per
   WebAuthn token from every authentication, which is noticeable with many
   WebAuthn tokens or a hardware security module. The public key and all other
   token data are not affected. See :ref:`webauthn`.
+- The ``edupush_push_force_app_pin`` policy action is now named
+  ``edupush_force_app_pin``. A migration will rename any policies containing
+  this noop action.
 
-Upgrade Notes
-~~~~~~~~~~~~~
-
-- SQLAlchemy 2.1 defaults to Psycopg 3 for ``postgresql://`` connections.
-  Replace explicit ``postgresql+psycopg2://`` URLs with
-  ``postgresql+psycopg://``, including any separate audit, monitoring, or SQL
-  resolver connections. For Docker, change ``DB_DRIVER=postgresql+psycopg2``
-  to ``DB_DRIVER=postgresql+psycopg``. ``psycopg[binary]`` is installed by
-  default and includes the PostgreSQL client library. The ``postgres``
-  installation extra has been removed. See :ref:`postgresdb`.
-- The database migration decrypts the credential id of all existing WebAuthn
-  tokens once. Tokens that can not be decrypted are reported and keep working 
-  with their encrypted credential id. Downgrading the schema encrypts the 
-  credential ids again.
+See full `commit history <https://github.com/eduMFA/eduMFA/compare/v2.9.8...v2.10.0>`_.
 
 eduMFA 2.9.8
 ------------
