@@ -24,7 +24,7 @@ class SelfServiceIdentityTestCase(MyApiTestCase):
     def test_own_tokens_use_the_session_resolver(self) -> None:
         response = self.app.test_client().get(
             "/token/",
-            query_string={"resolver": "retired-resolver"},
+            query_string={"resolver": "nonexistent-resolver"},
             headers={"Authorization": self.at_user},
         )
 
@@ -83,7 +83,7 @@ class SelfServiceIdentityTestCase(MyApiTestCase):
 
         response = self.app.test_client().get(
             "/audit/",
-            query_string={"resolver": "retired-resolver"},
+            query_string={"resolver": "nonexistent-resolver"},
             headers={"Authorization": self.at_user},
         )
 
@@ -110,7 +110,7 @@ class SelfServiceIdentityTestCase(MyApiTestCase):
             with self.subTest(endpoint=endpoint):
                 response = self.app.test_client().get(
                     endpoint,
-                    query_string={"resolver": "retired-resolver"},
+                    query_string={"resolver": "nonexistent-resolver"},
                     headers={"Authorization": self.at_user},
                 )
 
