@@ -208,11 +208,11 @@ class UtilsTestCase(MyApiTestCase):
             verify_auth_token(auth_token=auth_token, required_role="user")
             mock_log.assert_any_call("A given JWT definition does not match.")
 
-    def test_04_check_jwt_username_in_audit(self):
+    def test_04_check_jwt_username_in_audit(self) -> None:
         # Here we check, if the username from the trusted JWT appears in the audit log.
         # This means that the username is read in the correct way from the JWT and
         # also used in the correct way for policy handling.
-        with open("tests/testdata/jwt_sign.key", "r") as f:
+        with open("tests/testdata/jwt_sign.key") as f:
             key = f.read()
         self.setUp_user_realms()
 
@@ -227,16 +227,22 @@ class UtilsTestCase(MyApiTestCase):
             algorithm="RS256",
         )
 
-        # The authenticated but non-existing user tries for fetch his tokens
+        # A trusted JWT for an unresolved account must fail closed.
         with self.app.test_request_context(
             "/token/", method="GET", headers={"Authorization": auth_token}
         ):
             res = self.app.full_dispatch_request()
-            self.assertTrue(res.status_code == 400, res)
+            self.assertEqual(res.status_code, 401, res.data)
+            self.assertEqual(
+                res.get_json()["result"]["error"]["message"],
+                "The authenticated user could not be resolved.",
+            )
 
-        # We see the user from the trusted JWT in the audit log.
+        # The failed request is still attributed to the identity from the JWT.
         ae = self.find_most_recent_audit_entry(action="GET /token/")
         self.assertEqual(ae.get("user"), "userA")
+        self.assertEqual(ae.get("realm"), "realm1")
+        self.assertEqual(ae.get("success"), 0)
 
     def test_05_is_fqdn(self):
         self.assertTrue(is_fqdn("example.com"))

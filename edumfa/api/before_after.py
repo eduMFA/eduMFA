@@ -123,7 +123,7 @@ def before_user_request():
 @user_blueprint.before_request
 @user_required
 def before_userendpoint_request():
-    before_request(restrict_user_resolver=True)
+    before_request(resolve_token_owner=False)
 
 
 @resolver_blueprint.before_request
@@ -149,7 +149,7 @@ def before_admin_request():
     before_request()
 
 
-def before_request(*, restrict_user_resolver: bool = False) -> None:
+def before_request(*, resolve_token_owner: bool = True) -> None:
     """
     This is executed before the request.
 
@@ -173,17 +173,15 @@ def before_request(*, restrict_user_resolver: bool = False) -> None:
         request.all_data.pop("resolver", None)
         if "resolvername" in target:
             request.all_data["resolver"] = target["resolvername"]
-    if g.logged_in_user.get("role") == "user":
-        # A user is calling this API. First thing we do is restricting the user parameter.
-        # ...to restrict token view, audit view or token actions.
+    role = g.logged_in_user.get("role")
+    if role == "user":
+        # Resolve self-service requests using the session identity.
         request.all_data["user"] = g.logged_in_user.get("username")
         request.all_data["realm"] = g.logged_in_user.get("realm")
-        if restrict_user_resolver:
-            # Bind self-service reads and writes before policy checks.
-            request.all_data.pop("resolver", None)
+        request.all_data.pop("resolver", None)
 
     try:
-        if target and g.logged_in_user.get("role") == "admin":
+        if target and role == "admin":
             request.User = User(
                 login=target["username"],
                 realm=target.get("realm", request.all_data.get("realm", "")),
@@ -192,7 +190,7 @@ def before_request(*, restrict_user_resolver: bool = False) -> None:
         else:
             request.User = get_user_from_param(request.all_data)
         # overwrite or set the resolver parameter in case of a logged in user
-        if g.logged_in_user.get("role") == "user":
+        if role == "user":
             request.all_data["resolver"] = request.User.resolver
     except AttributeError:
         # Some endpoints do not need users OR e.g. the setPolicy endpoint
@@ -218,7 +216,7 @@ def before_request(*, restrict_user_resolver: bool = False) -> None:
     if serial and not "*" in serial:
         g.serial = serial
         tokentype = get_token_type(serial)
-        if not request.User and not restrict_user_resolver:
+        if role == "admin" and resolve_token_owner and not request.User:
             # We determine the user object by the given serial number
             try:
                 request.User = get_token_owner(serial) or User()
@@ -257,14 +255,10 @@ def before_request(*, restrict_user_resolver: bool = False) -> None:
         }
     )
 
-    if (
-        restrict_user_resolver
-        and g.logged_in_user.get("role") == "user"
-        and (not request.User or request.User.uid in (None, ""))
-    ):
+    if role == "user" and (not request.User or not request.User.uid):
         raise AuthError("The authenticated user could not be resolved.")
 
-    if g.logged_in_user.get("role") == "admin":
+    if role == "admin":
         # An administrator is calling this API
         g.audit_object.log({"administrator": g.logged_in_user.get("username")})
         # TODO: Check is there are realm specific admin policies, so that the
