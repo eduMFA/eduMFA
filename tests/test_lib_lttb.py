@@ -34,6 +34,13 @@ class LTTBTestCase(unittest.TestCase):
 
         self.assertIn((15, 10), lttb(points, 13))
 
+    def test_matches_upstream_reference_with_irregular_timestamps(self) -> None:
+        points = [(index * index, (index % 7) * 3 - index % 5) for index in range(32)]
+        # Expected selections from the pinned JavaScript reference.
+        expected_indices = (0, 5, 7, 13, 20, 21, 27, 31)
+
+        self.assertEqual([points[index] for index in expected_indices], lttb(points, 8))
+
     def test_custom_x_key(self) -> None:
         start = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
         points = [

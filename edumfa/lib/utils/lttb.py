@@ -1,6 +1,6 @@
+# SPDX-FileCopyrightText: 2013 Sveinn Steinarsson <sveinn@base.is>
 # SPDX-License-Identifier: MIT
 # pyright: strict
-# Copyright (c) 2013 by Sveinn Steinarsson
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +22,8 @@
 """
 Largest-Triangle-Three-Buckets (LTTB) downsampling.
 
-Python adaptation of Sveinn Steinarsson's MIT-licensed reference implementation:
+Port of largestTriangleThreeBuckets from Sveinn Steinarsson's MIT-licensed
+reference implementation at the pinned revision below:
 https://github.com/sveinn-steinarsson/flot-downsample/blob/af872e0cbc0d45ee5f12f2be3faaf31ff1067667/jquery.flot.downsample.js
 
 The adaptation adds typed inputs, an optional x-coordinate converter, and exact
@@ -67,33 +68,42 @@ def lttb(
         xs = [float(x_key(point[0])) for point in points]
     ys = [float(p[1]) for p in points]
 
-    sampled = [points[0]]
     interior_points = point_count - 2
     bucket_count = threshold - 2
     previous_index = 0
+    sampled = [points[previous_index]]
 
-    for i in range(bucket_count):
-        start = i * interior_points // bucket_count + 1
-        end = (i + 1) * interior_points // bucket_count + 1
+    for bucket_index in range(bucket_count):
+        # Integer division implements floor(i * every) without rounding gaps.
+        average_start = (bucket_index + 1) * interior_points // bucket_count + 1
+        average_end = min(
+            (bucket_index + 2) * interior_points // bucket_count + 1, point_count
+        )
+        average_x = 0.0
+        average_y = 0.0
+        for index in range(average_start, average_end):
+            average_x += xs[index]
+            average_y += ys[index]
+        average_count = average_end - average_start
+        average_x /= average_count
+        average_y /= average_count
 
-        # bucket after the current one -> its average is the third triangle corner
-        next_end = min((i + 2) * interior_points // bucket_count + 1, point_count)
-        span = next_end - end
-        avg_x = sum(xs[end:next_end]) / span
-        avg_y = sum(ys[end:next_end]) / span
-
-        # current bucket -> pick the point with the largest triangle area
+        range_start = bucket_index * interior_points // bucket_count + 1
+        range_end = average_start
         previous_x, previous_y = xs[previous_index], ys[previous_index]
         max_area = -1.0
-        selected_index = start
-        for j in range(start, end):
-            area = abs(
-                (previous_x - avg_x) * (ys[j] - previous_y)
-                - (previous_x - xs[j]) * (avg_y - previous_y)
+        selected_index = range_start
+        for index in range(range_start, range_end):
+            area = (
+                abs(
+                    (previous_x - average_x) * (ys[index] - previous_y)
+                    - (previous_x - xs[index]) * (average_y - previous_y)
+                )
+                * 0.5
             )
             if area > max_area:
                 max_area = area
-                selected_index = j
+                selected_index = index
 
         sampled.append(points[selected_index])
         previous_index = selected_index
