@@ -75,9 +75,10 @@ for the current status.
   `eduMFA RADIUS plugin repository <https://github.com/eduMFA/edumfa-radius>`_.
 * **Scheduled cleanup.** Cleanup of expired challenges and JWT blocklist
   entries during authentication requests is planned for removal. Schedule
-  both ``edumfa-token-janitor cleanupchallenges`` and
-  ``edumfa-token-janitor cleanupjwtblocklist`` as cronjobs before upgrading.
-  See :ref:`system_config` for scheduling guidance.
+  both ``edumfa-manage maintenance clean_challenges`` and
+  ``edumfa-manage maintenance clean_jwt_blocklist`` as cronjobs before upgrading
+  to 3.0.0. Update any existing cleanup jobs that call ``edumfa-token-janitor``
+  to use these commands. See :ref:`system_config` for scheduling guidance.
 * **Management commands.** The ``edumfa-manage`` banner and the ``createdb``
   alias are planned for removal. Update scripts to call
   ``edumfa-manage create_tables`` and avoid relying on banner output.

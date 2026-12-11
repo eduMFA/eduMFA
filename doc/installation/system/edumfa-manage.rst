@@ -81,6 +81,16 @@ log rotation::
 You can specify a highwatermark and a lowwatermark, age or a config file. Read more
 about it at :ref:`audit_rotate`.
 
+Database Maintenance
+--------------------
+
+To delete expired challenges and JWT blocklist entries, run::
+
+   edumfa-manage maintenance clean_challenges
+   edumfa-manage maintenance clean_jwt_blocklist
+
+See :ref:`system_config` for scheduling guidance.
+
 API Keys
 --------
 

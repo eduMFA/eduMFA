@@ -6,7 +6,7 @@ import unittest
 from edumfa.app import create_app
 from edumfa.commands.manage.main import cli as edumfa_manage
 from edumfa.lib.auditmodules.sqlaudit import LogEntry
-from edumfa.models import EventHandler, Policy, db
+from edumfa.models import Challenge, EventHandler, JwtBlocklist, Policy, db
 
 
 class ScriptsTestCase(unittest.TestCase):
@@ -29,6 +29,27 @@ class ScriptsTestCase(unittest.TestCase):
         db.drop_all()
         db.engine.dispose()
         cls.app_context.pop()
+
+    def test_maintenance_clean_challenges(self) -> None:
+        Challenge("expired", validitytime=-3600).save()
+        Challenge("active", validitytime=3600).save()
+
+        runner = self.app.test_cli_runner()
+        result = runner.invoke(edumfa_manage, ["maintenance", "clean_challenges"])
+
+        assert result.exit_code == 0, result.output
+        assert [challenge.serial for challenge in Challenge.query.all()] == ["active"]
+
+    def test_maintenance_clean_jwt_blocklist(self) -> None:
+        now = datetime.datetime.now(datetime.UTC)
+        JwtBlocklist(now - datetime.timedelta(hours=1), "expired").save()
+        JwtBlocklist(now + datetime.timedelta(hours=1), "active").save()
+
+        runner = self.app.test_cli_runner()
+        result = runner.invoke(edumfa_manage, ["maintenance", "clean_jwt_blocklist"])
+
+        assert result.exit_code == 0, result.output
+        assert [entry.nonce for entry in JwtBlocklist.query.all()] == ["active"]
 
     def test_01_edumfa_admin(self):
         runner = self.app.test_cli_runner()
