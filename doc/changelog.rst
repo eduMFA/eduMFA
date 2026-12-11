@@ -74,11 +74,9 @@ for the current status.
   Python plugin in the separate
   `eduMFA RADIUS plugin repository <https://github.com/eduMFA/edumfa-radius>`_.
 * **Scheduled cleanup.** Cleanup of expired challenges and JWT blocklist
-  entries during authentication requests is planned for removal. Schedule
-  both ``edumfa-manage maintenance clean_challenges`` and
-  ``edumfa-manage maintenance clean_jwt_blocklist`` as cronjobs before upgrading
-  to 3.0.0. Update any existing cleanup jobs that call ``edumfa-token-janitor``
-  to use these commands. See :ref:`system_config` for scheduling guidance.
+  entries during authentication requests is planned for removal in 3.0.0.
+  Schedule both cleanup commands before upgrading to 3.0.0. See
+  :ref:`system_config` for scheduling guidance.
 * **Management commands.** The ``edumfa-manage`` banner and the ``createdb``
   alias are planned for removal. Update scripts to call
   ``edumfa-manage create_tables`` and avoid relying on banner output.
@@ -104,6 +102,10 @@ Changes
 Upgrade Notes
 ~~~~~~~~~~~~~
 
+- As part of the 2.10.0 upgrade, update existing scheduled cleanup jobs to use
+  ``edumfa-manage maintenance clean_challenges`` and
+  ``edumfa-manage maintenance clean_jwt_blocklist``. The corresponding
+  ``edumfa-token-janitor`` commands were removed in 2.10.0.
 - SQLAlchemy 2.1 defaults to Psycopg 3 for ``postgresql://`` connections.
   Replace explicit ``postgresql+psycopg2://`` URLs with
   ``postgresql+psycopg://``, including any separate audit, monitoring, or SQL

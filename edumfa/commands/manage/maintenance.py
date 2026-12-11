@@ -28,21 +28,19 @@ maintenance_cli = AppGroup("maintenance", help="Maintain the eduMFA database")
 def clean_challenges() -> None:
     """Delete expired challenges from the database."""
     deleted_challenges = cleanup_challenges()
-    if deleted_challenges >= 0:
-        click.echo(f"Deleted {deleted_challenges} expired challenges.")
-    else:
-        click.echo(
+    if deleted_challenges < 0:
+        raise click.ClickException(
             "Could not delete expired challenges. See the log for more information."
         )
+    click.echo(f"Deleted {deleted_challenges} expired challenges.")
 
 
 @maintenance_cli.command("clean_jwt_blocklist")
 def clean_jwt_blocklist() -> None:
     """Delete expired JWT blocklist entries from the database."""
     deleted_entries = JwtBlocklist.blocklist_janitor()
-    if deleted_entries >= 0:
-        click.echo(f"Deleted {deleted_entries} expired JWT blocklist entries.")
-    else:
-        click.echo(
+    if deleted_entries < 0:
+        raise click.ClickException(
             "Could not delete expired blocklist entries. See the log for more information."
         )
+    click.echo(f"Deleted {deleted_entries} expired JWT blocklist entries.")

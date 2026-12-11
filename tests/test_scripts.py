@@ -52,7 +52,7 @@ class ScriptsTestCase(unittest.TestCase):
         ):
             result = runner.invoke(edumfa_manage, ["maintenance", "clean_challenges"])
         db.session.rollback()
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == 1, result.output
         assert (
             "Could not delete expired challenges. See the log for more information."
             in result.output
@@ -78,7 +78,7 @@ class ScriptsTestCase(unittest.TestCase):
             result = runner.invoke(
                 edumfa_manage, ["maintenance", "clean_jwt_blocklist"]
             )
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == 1, result.output
         assert (
             "Could not delete expired blocklist entries. See the log for more information."
             in result.output
