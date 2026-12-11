@@ -80,12 +80,15 @@ def get_deprecated_policy_actions() -> dict[str, set[str]]:
     from edumfa.lib.tokens.pushtoken import PushTokenClass
 
     return {
-        SCOPE.ADMIN: {"enrollPUSH", "hotp_2step", "totp_2step"},
+        SCOPE.ADMIN: {ACTION.LOSTTOKEN, "enrollPUSH", "hotp_2step", "totp_2step"},
         SCOPE.USER: {"enrollPUSH", "hotp_2step", "totp_2step"},
         SCOPE.ENROLL: {
             ACTION.APPIMAGEURL,
             PushTokenClass.PUSH_ACTION.SSL_VERIFY,
             ACTION.FORCE_APP_PIN,
+            ACTION.LOSTTOKENPWCONTENTS,
+            ACTION.LOSTTOKENPWLEN,
+            ACTION.LOSTTOKENVALID,
             "hotp_2step_clientsize",
             "hotp_2step_serversize",
             "hotp_2step_difficulty",

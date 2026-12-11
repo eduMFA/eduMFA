@@ -54,6 +54,9 @@ for the current status.
   is planned for removal. The planned ``edupush_image_url`` authentication
   policy provides images for eduPUSH tokens after enrollment and during
   challenge polling.
+* **Lost token recovery.** The :ref:`lost token workflow <lost_token_workflow>`
+  and its ``losttoken``, ``losttoken_PW_length``, ``losttoken_PW_contents``,
+  and ``losttoken_valid`` policy actions are planned for removal.
 * **Legacy PUSH policies.** ``enrollPUSH`` and the ``push_*`` enrollment
   and authentication actions are planned for removal, including the
   per-user token limits. Use eduPUSH instead.

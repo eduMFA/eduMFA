@@ -2117,6 +2117,11 @@ def lost_token(
         log.warning(f"{err}")
         raise TokenAdminError(err, id=2012)
 
+    log.warning(
+        "The lost token workflow is deprecated and planned for removal in eduMFA 3.0.0. "
+        "Use a registration token or a time-limited TAN token for recovery."
+    )
+
     character_pool = f"{string.ascii_lowercase}{string.ascii_uppercase}{string.digits}"
     if contents != "":
         character_pool = ""
