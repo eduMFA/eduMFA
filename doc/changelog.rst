@@ -124,11 +124,10 @@ Upgrade Notes
   Replace existing ``postgresql://`` or ``postgresql+psycopg2://`` URLs with
   ``postgresql+psycopg://``, including any separate audit, monitoring, or SQL
   resolver connections. For Docker, change the ``DB_DRIVER`` variable
-  to ``DB_DRIVER=postgresql+psycopg``. The PostgreSQL driver is now installed by
-  default, the ``postgres``
-  installation extra has been removed. ``psycopg2`` will continue working, but
-  is not tested as part of our new database testing system. See
-  :ref:`postgresdb`.
+  to ``DB_DRIVER=postgresql+psycopg``. Psycopg 3 is now installed by default,
+  and the ``postgres`` installation extra has been removed. Psycopg 2 remains
+  compatible when installed separately. Automated database tests use Psycopg 3.
+  See :ref:`postgresdb`.
 - Make the configured security module (the encryption key or HSM) available
   when upgrading or downgrading the database, even if you have no WebAuthn
   tokens. The upgrade migration decrypts existing WebAuthn credential IDs once
@@ -170,7 +169,8 @@ Highlights
 - Multiple new settings for the container image.
 - The bundled :ref:`FreeRADIUS integration <freeradius_integration>` now
   forwards the NAS Identifier in the ``RADIUS-NAS-Identifier`` header, which
-  can be used in policy conditions.
+  can be used in policy conditions. On Ubuntu, this requires
+  ``edumfa-radius`` 1.1.0 or later.
 - Added batch actions to the :ref:`token janitor <token_janitor>` to enable
   tokens, remove token metadata with ``unmark``, and reset token fail counters.
 
