@@ -57,6 +57,9 @@ class ConfigTestCase(MyTestCase):
             scope=SCOPE.ENROLL,
             action={
                 ACTION.APPIMAGEURL: "https://example.org/image.png",
+                ACTION.LOSTTOKENPWCONTENTS: "Ccn",
+                ACTION.LOSTTOKENPWLEN: "16",
+                ACTION.LOSTTOKENVALID: "10",
                 f"edupush_{ACTION.FORCE_APP_PIN}": True,
                 PushTokenClass.PUSH_ACTION.REGISTRATION_URL: "https://example.org/ttype/edupush",
                 "hotp_2step_serversize": "20",
@@ -83,7 +86,12 @@ class ConfigTestCase(MyTestCase):
         set_policy(
             name="two_step_enrollment",
             scope=SCOPE.ADMIN,
-            action={"enrollPUSH": True, "hotp_2step": "allow", "totp_2step": "force"},
+            action={
+                ACTION.LOSTTOKEN: True,
+                "enrollPUSH": True,
+                "hotp_2step": "allow",
+                "totp_2step": "force",
+            },
         )
         self.addCleanup(delete_policy, "two_step_enrollment")
         set_policy(
@@ -104,15 +112,19 @@ class ConfigTestCase(MyTestCase):
         with self.assertLogs("edumfa.lib.config", level="WARNING") as warnings:
             shared_config.reload_and_clone()
 
-        self.assertEqual(len(warnings.records), 10, warnings.output)
+        self.assertEqual(len(warnings.records), 14, warnings.output)
         warning_text = "\n".join(warnings.output)
         for feature in (
             "admin.enrollPUSH",
             "admin.hotp_2step",
+            f"admin.{ACTION.LOSTTOKEN}",
             "admin.totp_2step",
             "authentication.push_wait",
             "enrollment.appimageurl",
             "enrollment.hotp_2step_serversize",
+            f"enrollment.{ACTION.LOSTTOKENPWCONTENTS}",
+            f"enrollment.{ACTION.LOSTTOKENPWLEN}",
+            f"enrollment.{ACTION.LOSTTOKENVALID}",
             "enrollment.push_max_token_per_user",
             "enrollment.edupush_ssl_verify",
             "editable_sql",

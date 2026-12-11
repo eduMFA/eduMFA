@@ -291,6 +291,10 @@ type: int
 
 This is the length of the generated password for the lost token process.
 
+The ``losttoken_PW_length``, ``losttoken_PW_contents``, and ``losttoken_valid``
+actions are planned for removal with the :ref:`lost_token_workflow` in
+eduMFA 3.0.0.
+
 losttoken_PW_contents
 ~~~~~~~~~~~~~~~~~~~~~
 

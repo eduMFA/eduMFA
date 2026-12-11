@@ -810,7 +810,9 @@ class TokenTestCase(MyTestCase):
         with self.assertRaises(ResourceNotFoundError):
             lost_token("doesnotexist")
         validity = 10
-        r = lost_token(serial1)
+        with self.assertLogs("edumfa.lib.token", level="WARNING") as warnings:
+            r = lost_token(serial1)
+        self.assertIn("The lost token workflow is deprecated", warnings.output[0])
         end_date = datetime.datetime.now(tzlocal()) + datetime.timedelta(days=validity)
         """
         r = {'end_date': '16/12/14 23:59',
