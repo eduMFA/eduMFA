@@ -133,6 +133,7 @@ provides a wrong OTP value. AutoResync works like this:
 .. note:: AutoResync works for all HOTP and TOTP based tokens including SMS and
    Email tokens.
 
+.. _sysconf_disable_challenge_janitor:
 
 Disable automatic challenge janitor
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
