@@ -74,12 +74,14 @@ class Monitoring:
         """
         Return candidates for a sampled read.
 
-        Backends can override this method to fetch at most max_points candidates
+        Backends must override this method to fetch at most max_points candidates
         directly from storage. The budget includes both range endpoints and
-        must be at least three. The default delegates to get_values so existing
-        subclasses keep working; the caller performs final downsampling.
+        must be at least three. The default raises NotImplementedError so a
+        bounded request cannot silently fall back to an unlimited read.
         """
-        return self.get_values(stats_key, start_timestamp, end_timestamp)
+        raise NotImplementedError(
+            "This monitoring backend does not support sampled reads"
+        )
 
     def get_last_value(self, stats_key):
         """

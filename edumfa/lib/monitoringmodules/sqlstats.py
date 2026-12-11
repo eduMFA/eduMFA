@@ -183,10 +183,7 @@ class Monitoring(MonitoringBase):
             log.error("could not fetch monitoring values")
             log.debug(traceback.format_exc())
             self.session.rollback()
-            # Preserve legacy unlimited-read behavior while allowing chart
-            # requests to distinguish a failed query from an empty time range.
-            if max_points is not None:
-                raise
+            raise
 
         finally:
             self.session.close()

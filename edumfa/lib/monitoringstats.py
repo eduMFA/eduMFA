@@ -123,16 +123,16 @@ def get_values(
     :type end_timestamp: timezone-aware datetime object
     :param max_points: candidate budget for backends that support bounded reads
     :return: list of tuples, with timestamps being timezone-aware UTC datetime objects
+    :raises NotImplementedError: the backend does not support sampled reads
     """
     monitoring_obj = _get_monitoring()
     if max_points is not None:
-        # Configured third-party backends may predate the optional hook and may
-        # implement the interface without inheriting the base class.
         get_sampled_values = getattr(monitoring_obj, "get_sampled_values", None)
-        if callable(get_sampled_values):
-            return get_sampled_values(
-                stats_key, start_timestamp, end_timestamp, max_points
+        if not callable(get_sampled_values):
+            raise NotImplementedError(
+                "This monitoring backend does not support sampled reads"
             )
+        return get_sampled_values(stats_key, start_timestamp, end_timestamp, max_points)
     return monitoring_obj.get_values(stats_key, start_timestamp, end_timestamp)
 
 

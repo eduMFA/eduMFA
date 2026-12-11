@@ -14,7 +14,11 @@ from .base import MyApiTestCase
 
 class APIMonitoringTestCase(MyApiTestCase):
     def test_chart_requests_report_database_failure(self) -> None:
-        for query in ({}, {"stats_key": "auth/success", "max_points": "3"}):
+        for query in (
+            {},
+            {"stats_key": "auth/success"},
+            {"stats_key": "auth/success", "max_points": "3"},
+        ):
             with (
                 self.subTest(query=query),
                 self.app.test_request_context(

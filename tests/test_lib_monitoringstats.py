@@ -160,7 +160,7 @@ class TokenModelTestCase(MyTestCase):
         sampled = get_values("sampled-key", window_start, window_end, max_points=3)
         self.assertEqual([3, 1_000, 2], [value for _, value in sampled])
 
-    def test_legacy_backend_supports_requests_with_and_without_sampling(self) -> None:
+    def test_legacy_backend_rejects_unsupported_sampled_reads(self) -> None:
         expected = [(datetime.datetime(2026, 1, 1, tzinfo=tzutc()), 1)]
 
         class LegacyMonitoring:
@@ -184,4 +184,5 @@ class TokenModelTestCase(MyTestCase):
                 ),
             ):
                 self.assertEqual(expected, get_values("legacy"))
-                self.assertEqual(expected, get_values("legacy", max_points=30))
+                with self.assertRaisesRegex(NotImplementedError, "sampled reads"):
+                    get_values("legacy", max_points=30)
