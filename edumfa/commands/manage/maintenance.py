@@ -16,6 +16,7 @@
 # You should have received a copy of the GNU Affero General Public
 # License along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
+import click
 from flask.cli import AppGroup
 
 from edumfa.models import JwtBlocklist, cleanup_challenges
@@ -26,10 +27,22 @@ maintenance_cli = AppGroup("maintenance", help="Maintain the eduMFA database")
 @maintenance_cli.command("clean_challenges")
 def clean_challenges() -> None:
     """Delete expired challenges from the database."""
-    cleanup_challenges()
+    deleted_challenges = cleanup_challenges()
+    if deleted_challenges >= 0:
+        click.echo(f"Deleted {deleted_challenges} expired challenges.")
+    else:
+        click.echo(
+            "Could not delete expired challenges. See the log for more information."
+        )
 
 
 @maintenance_cli.command("clean_jwt_blocklist")
 def clean_jwt_blocklist() -> None:
     """Delete expired JWT blocklist entries from the database."""
-    JwtBlocklist.blocklist_janitor()
+    deleted_entries = JwtBlocklist.blocklist_janitor()
+    if deleted_entries >= 0:
+        click.echo(f"Deleted {deleted_entries} expired JWT blocklist entries.")
+    else:
+        click.echo(
+            "Could not delete expired blocklist entries. See the log for more information."
+        )

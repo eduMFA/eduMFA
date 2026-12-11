@@ -2,6 +2,9 @@ import datetime
 import os
 import tempfile
 import unittest
+from unittest import mock
+
+from sqlalchemy.exc import OperationalError
 
 from edumfa.app import create_app
 from edumfa.commands.manage.main import cli as edumfa_manage
@@ -38,7 +41,22 @@ class ScriptsTestCase(unittest.TestCase):
         result = runner.invoke(edumfa_manage, ["maintenance", "clean_challenges"])
 
         assert result.exit_code == 0, result.output
+        assert "Deleted 1 expired challenges." in result.output
         assert [challenge.serial for challenge in Challenge.query.all()] == ["active"]
+
+        # A database error is caught and reported as a failure message
+        with mock.patch.object(
+            db.session,
+            "commit",
+            side_effect=OperationalError("", {}, Exception("TestMessage")),
+        ):
+            result = runner.invoke(edumfa_manage, ["maintenance", "clean_challenges"])
+        db.session.rollback()
+        assert result.exit_code == 0, result.output
+        assert (
+            "Could not delete expired challenges. See the log for more information."
+            in result.output
+        )
 
     def test_maintenance_clean_jwt_blocklist(self) -> None:
         now = datetime.datetime.now(datetime.UTC)
@@ -49,7 +67,22 @@ class ScriptsTestCase(unittest.TestCase):
         result = runner.invoke(edumfa_manage, ["maintenance", "clean_jwt_blocklist"])
 
         assert result.exit_code == 0, result.output
+        assert "Deleted 1 expired JWT blocklist entries." in result.output
         assert [entry.nonce for entry in JwtBlocklist.query.all()] == ["active"]
+
+        # A database error is caught and reported as a failure message
+        with mock.patch("edumfa.models.sessionmaker") as mock_sessionmaker:
+            mock_sessionmaker.return_value.begin.side_effect = OperationalError(
+                "", {}, Exception("TestMessage")
+            )
+            result = runner.invoke(
+                edumfa_manage, ["maintenance", "clean_jwt_blocklist"]
+            )
+        assert result.exit_code == 0, result.output
+        assert (
+            "Could not delete expired blocklist entries. See the log for more information."
+            in result.output
+        )
 
     def test_01_edumfa_admin(self):
         runner = self.app.test_cli_runner()
