@@ -51,6 +51,9 @@ for the current status.
   is planned for removal. The planned ``edupush_image_url`` authentication
   policy provides images for eduPUSH tokens after enrollment and during
   challenge polling.
+* **Lost token recovery.** The :ref:`lost token workflow <lost_token_workflow>`
+  and its ``losttoken``, ``losttoken_PW_length``, ``losttoken_PW_contents``,
+  and ``losttoken_valid`` policy actions are planned for removal.
 * **Legacy PUSH policies.** ``enrollPUSH`` and the ``push_*`` enrollment
   and authentication actions are planned for removal, including the
   per-user token limits. Use eduPUSH instead.
@@ -71,10 +74,9 @@ for the current status.
   Python plugin in the separate
   `eduMFA RADIUS plugin repository <https://github.com/eduMFA/edumfa-radius>`_.
 * **Scheduled cleanup.** Cleanup of expired challenges and JWT blocklist
-  entries during authentication requests is planned for removal. Schedule
-  both ``edumfa-token-janitor cleanupchallenges`` and
-  ``edumfa-token-janitor cleanupjwtblocklist`` as cronjobs before upgrading.
-  See :ref:`system_config` for scheduling guidance.
+  entries during authentication requests is planned for removal in 3.0.0.
+  Schedule both cleanup commands before upgrading to 3.0.0. See
+  :ref:`system_config` for scheduling guidance.
 * **Management commands.** The ``edumfa-manage`` banner and the ``createdb`` and
   ``dropdb`` aliases are planned for removal. Replace ``edumfa-manage createdb``
   with ``edumfa-manage create_tables`` and ``edumfa-manage dropdb`` with
@@ -113,6 +115,10 @@ See the deprecation list :ref:`above <deprecations_3_0>`.
 Upgrade Notes
 ~~~~~~~~~~~~~
 
+- As part of the 2.10.0 upgrade, update existing scheduled cleanup jobs to use
+  ``edumfa-manage maintenance clean_challenges`` and
+  ``edumfa-manage maintenance clean_jwt_blocklist``. The corresponding
+  ``edumfa-token-janitor`` commands were removed in 2.10.0.
 - This release updates SQLAlchemy, which now defaults to Psycopg 3 for
   ``postgresql://`` connections.
   Replace existing ``postgresql://`` or ``postgresql+psycopg2://`` URLs with
@@ -123,8 +129,12 @@ Upgrade Notes
   installation extra has been removed. ``psycopg2`` will continue working, but
   is not tested as part of our new database testing system. See
   :ref:`postgresdb`.
-- The database migration decrypts the credential id of all existing WebAuthn
-  tokens once. This might take some time.
+- Make the configured security module (the encryption key or HSM) available
+  when upgrading or downgrading the database, even if you have no WebAuthn
+  tokens. The upgrade migration decrypts existing WebAuthn credential IDs once
+  and may take some time. It reports and skips any credentials it cannot decrypt.
+  Those tokens continue to work with their encrypted credential IDs. Downgrading
+  the schema encrypts the credential IDs again.
 
 Highlights
 ~~~~~~~~~~
@@ -140,9 +150,8 @@ Highlights
 - Added separate options to disable client tracking
   and to :ref:`disable automatic cleanup <sysconf_disable_challenge_janitor>` of
   expired challenges and JWT blocklist entries during authentication. If you
-  disable automatic cleanup, schedule ``edumfa-token-janitor cleanupchallenges``
-  and ``edumfa-token-janitor cleanupjwtblocklist`` as cron jobs. In 3.0.0,
-  cleanup is planned to move out of authentication requests by default.
+  disable automatic cleanup, schedule both maintenance commands in the upgrade
+  notes. In 3.0.0, cleanup is planned to move out of authentication requests.
 - Added a new "handle missing data" field to policy conditions, which configures
   the behaviour when e.g. a HTTP Header does not exist. The default is still to
   abort the request if that field can't be found.

@@ -153,9 +153,9 @@ If you disable the automatic challenge janitor, please set up a cronjob to clean
 up instead, as otherwise your database will continuously grow. This cronjob
 should execute the following commands:
 
-``edumfa-token-janitor cleanupchallenges``
+``edumfa-manage maintenance clean_challenges``
 
-``edumfa-token-janitor cleanupjwtblocklist``
+``edumfa-manage maintenance clean_jwt_blocklist``
 
 The scheduling of this cronjob depends on your load. Generally, every 10 minutes
 should be a good starting point.

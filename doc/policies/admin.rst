@@ -500,6 +500,10 @@ type: bool
 If the ``losttoken`` action is defined, the administrator is
 allowed to perform the lost token process.
 
+.. warning::
+   This action is planned for removal with the :ref:`lost_token_workflow`
+   in eduMFA 3.0.0.
+
 To only perform the lost token process the actions ``copytokenuser``
 and ``copytokenpin`` are not necessary!
 

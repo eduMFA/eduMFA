@@ -1450,16 +1450,25 @@ class JwtBlocklist(db.Model):
         return ret
 
     @staticmethod
-    def blocklist_janitor():
+    def blocklist_janitor() -> int:
+        """
+        Deletes expired entries in the JWT blocklist.
+
+        :return: Number of deleted entries or -1 if cleanup failed.
+        """
         try:
             # Get a new transaction to keep the impact of the action as low as possible
             session = sessionmaker(bind=db.engine)
             with session.begin() as session_transaction:
-                session_transaction.query(JwtBlocklist).filter(
-                    JwtBlocklist.expiration < datetime.now(UTC)
-                ).delete()
+                deleted_entries = (
+                    session_transaction.query(JwtBlocklist)
+                    .filter(JwtBlocklist.expiration < datetime.now(UTC))
+                    .delete()
+                )
         except (OperationalError, IntegrityError) as e:
             log.warning(f"Error in JwtBlocklist janitor: {e}")
+            deleted_entries = -1
+        return deleted_entries
 
 
 class Challenge(MethodsMixin, db.Model):
@@ -1598,18 +1607,24 @@ class Challenge(MethodsMixin, db.Model):
         return f"{descr}"
 
 
-def cleanup_challenges():
+def cleanup_challenges() -> int:
     """
-    Delete all challenges, that have expired.
+    Delete all challenges that have expired.
 
-    :return: None
+    :return: Number of deleted challenges or -1 if cleanup failed.
     """
     c_now = datetime.utcnow()
     try:
-        Challenge.query.with_for_update().filter(Challenge.expiration < c_now).delete()
+        deleted_challenges = (
+            Challenge.query.with_for_update()
+            .filter(Challenge.expiration < c_now)
+            .delete()
+        )
         db.session.commit()
     except (OperationalError, IntegrityError) as e:
         log.warning(f"Error in cleanup_challenges: {e}")
+        deleted_challenges = -1
+    return deleted_challenges
 
 
 # -----------------------------------------------------------------------------

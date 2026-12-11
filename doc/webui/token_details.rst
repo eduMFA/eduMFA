@@ -17,10 +17,18 @@ administrator or a privileged user perform specific tasks for this token.
 At the bottom you see the assigned user. You can click on the username and
 change to the :ref:`user_details`.
 
+.. _lost_token_workflow:
+
 Lost token
 ----------
 
 .. index:: Lost token
+
+.. warning::
+   This workflow is deprecated and planned for removal in eduMFA 3.0.0.
+   Disable the lost token and use a :ref:`registration code <faq_registration_code>`
+   so the user can sign in once and enroll a replacement. For temporary access,
+   issue a :ref:`tan_token` with a validity end date.
 
 When a user has lost a token, the administrator can create a temporary password
 token for the user to login.

@@ -39,6 +39,7 @@ from edumfa.commands.manage.core import (
 )
 from edumfa.commands.manage.event import event_cli
 from edumfa.commands.manage.hsm import hsm_cli
+from edumfa.commands.manage.maintenance import maintenance_cli
 from edumfa.commands.manage.policy import policy_cli
 from edumfa.commands.manage.realm import realm_cli
 from edumfa.commands.manage.resolver import resolver_cli
@@ -88,6 +89,7 @@ cli.add_command(token_cli)
 cli.add_command(config_cli)
 cli.add_command(ca_cli)
 cli.add_command(hsm_cli)
+cli.add_command(maintenance_cli)
 
 cli.add_command(create_enckey)
 cli.add_command(encrypt_enckey)

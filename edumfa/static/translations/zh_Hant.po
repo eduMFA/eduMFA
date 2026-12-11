@@ -3804,6 +3804,13 @@ msgstr ""
 "    在身份驗證期間，用戶被要求從這個已知的位置中隨機位置\n"
 "    秘密。"
 
+#: components/token/views/token.lost.html
+msgid ""
+"The lost token workflow is deprecated and planned for removal in eduMFA "
+"3.0.0.\n"
+"  For recovery, use a registration token or a time-limited TAN token."
+msgstr ""
+
 #: components/token/views/token.enroll.motp.html
 msgid "The mOTP PIN is the PIN that needs to be entered on the mobile device."
 msgstr "mOTP PIN 是需要在移動設備上輸入的 PIN。"
