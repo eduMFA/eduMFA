@@ -179,6 +179,12 @@ Changes
 - The ``edupush_push_force_app_pin`` policy action is now named
   ``edupush_force_app_pin``. A migration will rename any policies containing
   this noop action.
+- eduMFA 2.10.0 adds Firebase Installation ID (FID) support for
+  :ref:`eduPUSH enrollment <edupush_token>`. Upgrading prepares eduPUSH
+  deployments for a possible future requirement to use FIDs for Firebase
+  Cloud Messaging (FCM). Compatible apps can update existing registrations
+  without manual re-enrollment. Legacy FCM registration tokens remain
+  supported, so users can keep their existing enrollments when upgrading.
 
 See the `file changes from 2.9.8 to 2.10.0 <https://github.com/eduMFA/eduMFA/compare/v2.9.8..v2.10.0>`_.
 
