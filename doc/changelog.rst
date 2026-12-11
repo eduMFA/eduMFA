@@ -76,8 +76,9 @@ for the current status.
   ``edumfa-token-janitor cleanupjwtblocklist`` as cronjobs before upgrading.
   See :ref:`system_config` for scheduling guidance.
 * **Management commands.** The ``edumfa-manage`` banner and the ``createdb`` and
-  ``dropdb`` alias are planned for removal. Update scripts to call
-  ``edumfa-manage create_tables`` and avoid relying on banner output.
+  ``dropdb`` aliases are planned for removal. Replace ``edumfa-manage createdb``
+  with ``edumfa-manage create_tables`` and ``edumfa-manage dropdb`` with
+  ``edumfa-manage drop_tables``. Avoid relying on banner output.
   The schema upgrade ``--skipstamp`` flag is also planned for removal.
 * **Subscriptions and welcome dialogs.** The remaining code inherited from
   privacyIDEA's paid subscription system and the welcome dialog code are
@@ -136,10 +137,12 @@ Highlights
 - Added a new visualisation tool for data collected by :ref:`periodic_tasks`.
 - Added a widget to the admin dashboard which allows counting users with a
   token including filtering options.
-- Added an option to disable client tracking and cleanup of challenges on every
-  authentication. This should help with performance on large instances and is
-  likely becoming the default in the next major version. See
-  :ref:`sysconf_disable_challenge_janitor`.
+- Added separate options to disable client tracking
+  and to :ref:`disable automatic cleanup <sysconf_disable_challenge_janitor>` of
+  expired challenges and JWT blocklist entries during authentication. If you
+  disable automatic cleanup, schedule ``edumfa-token-janitor cleanupchallenges``
+  and ``edumfa-token-janitor cleanupjwtblocklist`` as cron jobs. In 3.0.0,
+  cleanup is planned to move out of authentication requests by default.
 - Added a new "handle missing data" field to policy conditions, which configures
   the behaviour when e.g. a HTTP Header does not exist. The default is still to
   abort the request if that field can't be found.
@@ -156,6 +159,11 @@ Highlights
   enables changing the gunicorn parameter or running something different than
   the server itself.
 - Multiple new settings for the container image.
+- The bundled :ref:`FreeRADIUS integration <freeradius_integration>` now
+  forwards the NAS Identifier in the ``RADIUS-NAS-Identifier`` header, which
+  can be used in policy conditions.
+- Added batch actions to the :ref:`token janitor <token_janitor>` to enable
+  tokens, remove token metadata with ``unmark``, and reset token fail counters.
 
 Changes
 ~~~~~~~
@@ -172,7 +180,7 @@ Changes
   ``edupush_force_app_pin``. A migration will rename any policies containing
   this noop action.
 
-See full `commit history <https://github.com/eduMFA/eduMFA/compare/v2.9.8...v2.10.0>`_.
+See the `file changes from 2.9.8 to 2.10.0 <https://github.com/eduMFA/eduMFA/compare/v2.9.8..v2.10.0>`_.
 
 eduMFA 2.9.8
 ------------
