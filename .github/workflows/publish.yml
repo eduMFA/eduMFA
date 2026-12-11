@@ -36,6 +36,7 @@ jobs:
         continue-on-error: true
         uses: softprops/action-gh-release@v3
         with:
+          prerelease: ${{ github.ref_type == 'tag' && contains(github.ref_name, 'rc') }}
           files: |
             dist/*.tar.gz
             dist/*.whl

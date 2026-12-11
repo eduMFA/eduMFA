@@ -818,7 +818,7 @@ wheels = [
 
 [[package]]
 name = "edumfa"
-version = "2.10.0"
+version = "2.10.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

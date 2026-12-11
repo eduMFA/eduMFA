@@ -93,6 +93,8 @@ selection, and editable resolvers when loading configuration.
 eduMFA 2.10.0
 -------------
 
+``2.10.0rc1`` is the first release candidate for eduMFA 2.10.0.
+
 This release brings several performance improvements, new reporting features as
 well as a way to configure how policies should behave when condition data is
 missing.
@@ -170,7 +172,7 @@ Highlights
 - The bundled :ref:`FreeRADIUS integration <freeradius_integration>` now
   forwards the NAS Identifier in the ``RADIUS-NAS-Identifier`` header, which
   can be used in policy conditions. On Ubuntu, this requires
-  ``edumfa-radius`` 1.1.0 or later.
+  ``edumfa-radius`` 1.1.0 or its release candidate.
 - Added batch actions to the :ref:`token janitor <token_janitor>` to enable
   tokens, remove token metadata with ``unmark``, and reset token fail counters.
 
@@ -195,7 +197,7 @@ Changes
   without manual re-enrollment. Legacy FCM registration tokens remain
   supported, so users can keep their existing enrollments when upgrading.
 
-See the `file changes from 2.9.8 to 2.10.0 <https://github.com/eduMFA/eduMFA/compare/v2.9.8..v2.10.0>`_.
+See the `file changes from 2.9.8 to 2.10.0rc1 <https://github.com/eduMFA/eduMFA/compare/v2.9.8..v2.10.0rc1>`_.
 
 eduMFA 2.9.8
 ------------
