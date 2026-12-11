@@ -21,7 +21,7 @@ import sys
 version = "2.10.0"
 # The full version, including alpha/beta/rc tags.
 # release = '2.16dev5'
-release = "2.10.0a"
+release = version
 
 
 # If extensions (or modules to document with autodoc) are in another directory,
