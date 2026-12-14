@@ -1380,7 +1380,7 @@ def set_policy(
     :param user: A username or a list of usernames
     :param time: N/A    if type()
     :param client: A client IP with optionally a subnet like 172.16.0.0/16
-    :param active: If the policy is active or not
+    :param active: If the policy is active. None preserves the stored value on update.
     :type active: bool
     :param adminrealm: The name of the realm of administrators
     :type adminrealm: str
@@ -1389,7 +1389,7 @@ def set_policy(
     :param priority: the priority of the policy (smaller values having higher priority)
     :type priority: int
     :param check_all_resolvers: If all the resolvers of a user should be
-        checked with this policy
+        checked with this policy. None preserves the stored value on update.
     :type check_all_resolvers: bool
     :param conditions: A list of 5- or 6-tuples (section, key, comparator, value, active, handle_missing_data) of
         policy conditions
@@ -1430,8 +1430,6 @@ def set_policy(
         except (ValueError, ParameterError):
             raise ParameterError(f"Invalid time format '{time}'!")
 
-    active = is_true(active)
-    check_all_resolvers = is_true(check_all_resolvers)
     if type(action) == list:
         action = ", ".join(action)
     if type(realm) == list:
@@ -1505,8 +1503,10 @@ def set_policy(
             p1.priority = priority
         if edumfanode is not None:
             p1.edumfanode = edumfanode
-        p1.active = active
-        p1.check_all_resolvers = check_all_resolvers
+        if active is not None:
+            p1.active = is_true(active)
+        if check_all_resolvers is not None:
+            p1.check_all_resolvers = is_true(check_all_resolvers)
         if conditions is not None:
             # only update the conditions if there are any
             set_policy_conditions(conditions_data, p1)
@@ -1521,12 +1521,12 @@ def set_policy(
             user=user,
             time=time,
             client=client,
-            active=active,
+            active=True if active is None else is_true(active),
             resolver=resolver,
             adminrealm=adminrealm,
             adminuser=adminuser,
             priority=priority,
-            check_all_resolvers=check_all_resolvers,
+            check_all_resolvers=is_true(check_all_resolvers),
             edumfanode=edumfanode,
         )
         db.session.add(policy)
@@ -1550,7 +1550,7 @@ def enable_policy(name, enable=True):
         raise ResourceNotFoundError(f"The policy with name '{name}' does not exist")
 
     # Update the policy
-    p = set_policy(name=name, active=enable)
+    p = set_policy(name=name, active=enable, check_all_resolvers=None)
     return p
 
 

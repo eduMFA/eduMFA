@@ -115,7 +115,11 @@ def disable_policy_api(name):
 def set_policy_api(name=None):
     """
     Creates a new policy that defines access or behaviour of different
-    actions in eduMFA
+    actions in eduMFA.
+
+    On update, omitted values for active, priority, and check_all_resolvers
+    retain their stored values. On creation, they default to true, 1, and
+    false respectively.
 
     :jsonparam basestring name: name of the policy
     :jsonparam scope: the scope of the policy like "admin", "system",
@@ -132,6 +136,7 @@ def set_policy_api(name=None):
     :jsonparam client: for which requesting client this should be
     :jsontype client: IP address with subnet
     :jsonparam active: bool, whether this policy is active or not
+    :jsonparam priority: integer, with lower values taking precedence
     :jsonparam check_all_resolvers: bool, whether all all resolvers in which
         the user exists should be checked with this policy.
     :jsonparam conditions: a (possibly empty) list of conditions of the policy.
@@ -203,7 +208,9 @@ def set_policy_api(name=None):
     check_all_resolvers = getParam(param, "check_all_resolvers", optional)
     admin_realm = getParam(param, "adminrealm", optional)
     admin_user = getParam(param, "adminuser", optional)
-    priority = int(getParam(param, "priority", optional, default=1))
+    priority = getParam(param, "priority", optional)
+    if priority is not None:
+        priority = int(priority)
     conditions = getParam(param, "conditions", optional)
 
     # Validate admin realms and eduMFA nodes here, because the allowed values need to be read
@@ -222,11 +229,11 @@ def set_policy_api(name=None):
         user=user,
         client=client,
         time=time,
-        active=active or True,
+        active=active,
         adminrealm=admin_realm,
         adminuser=admin_user,
         edumfanode=edumfanode,
-        check_all_resolvers=check_all_resolvers or False,
+        check_all_resolvers=check_all_resolvers,
         priority=priority,
         conditions=conditions,
     )

@@ -785,6 +785,57 @@ class APIPolicyTestCase(MyApiTestCase):
             self.assertEqual(res.status_code, 400, res)
             self.assertFalse(res.json["result"]["status"])
 
+    def test_07_save_disabled_policy(self) -> None:
+        name = "save_disabled_policy"
+        self.addCleanup(delete_policy, name)
+        client = self.app.test_client()
+        headers = {"Authorization": self.at}
+        url = f"/policy/{name}"
+        policy = {"scope": SCOPE.AUTHZ, "action": ACTION.NODETAILFAIL}
+
+        for path, payload, expected in (
+            (
+                url,
+                policy | {"active": False, "priority": 5, "check_all_resolvers": True},
+                (False, 5, True),
+            ),
+            (url, policy | {"active": False, "priority": 3}, (False, 3, True)),
+            (url, policy, (False, 3, True)),
+            (f"/policy/enable/{name}", None, (True, 3, True)),
+            (f"/policy/disable/{name}", None, (False, 3, True)),
+        ):
+            with self.subTest(path=path, payload=payload):
+                response = client.post(path, json=payload, headers=headers)
+                self.assertEqual(response.status_code, 200, response.json)
+                response = client.get(url, headers=headers)
+                self.assertEqual(response.status_code, 200, response.json)
+                [saved] = response.json["result"]["value"]
+                self.assertEqual(
+                    (saved["active"], saved["priority"], saved["check_all_resolvers"]),
+                    expected,
+                )
+
+    def test_08_create_policy_with_defaults(self) -> None:
+        name = "create_policy_with_defaults"
+        self.addCleanup(delete_policy, name)
+        client = self.app.test_client()
+        headers = {"Authorization": self.at}
+        url = f"/policy/{name}"
+
+        response = client.post(
+            url,
+            json={"scope": SCOPE.AUTHZ, "action": ACTION.NODETAILFAIL},
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 200, response.json)
+        response = client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200, response.json)
+        [saved] = response.json["result"]["value"]
+        self.assertEqual(
+            (saved["active"], saved["priority"], saved["check_all_resolvers"]),
+            (True, 1, False),
+        )
+
 
 class APIPolicyConditionTestCase(MyApiTestCase):
     def setUp(self):
