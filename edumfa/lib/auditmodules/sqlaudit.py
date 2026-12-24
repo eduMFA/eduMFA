@@ -78,7 +78,7 @@ class to_isodate(FunctionElement):
 @compiles(to_isodate, "postgresql")
 def fn_to_isodate(element, compiler, **kw):
     return (
-        f"to_char({compiler.process(element.clauses, **kw)}, 'IYYY-MM-DD HH24:MI:SS')"
+        f"to_char({compiler.process(element.clauses, **kw)}, 'YYYY-MM-DD HH24:MI:SS')"
     )
 
 

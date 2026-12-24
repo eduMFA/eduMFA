@@ -107,6 +107,19 @@ class AuditTestCase(MyTestCase):
         audit_log = self.Audit.search({}, timelimit=datetime.timedelta(minutes=-1))
         self.assertEqual(len(audit_log.auditdata), 0)
 
+    def test_02_search_date_around_new_year(self):
+        # 2027-01-01 belongs to the ISO week year 2026
+        with mock.patch("edumfa.models.datetime") as mock_dt:
+            mock_dt.now.return_value = datetime.datetime(2027, 1, 1, 12, 0)
+            self.Audit.log({"serial": "serial1"})
+            self.Audit.finalize_log()
+
+        audit_log = self.Audit.search({"date": "*2027-01-01*"})
+        self.assertEqual(1, audit_log.total)
+
+        audit_log = self.Audit.search({"date": "*2026-01-01*"})
+        self.assertEqual(0, audit_log.total)
+
     def test_02_get_count(self):
         # Prepare some audit entries:
         self.Audit.log({"action": "/validate/check", "success": True})
