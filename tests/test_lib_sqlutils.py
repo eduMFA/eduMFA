@@ -30,6 +30,18 @@ class SQLUtilsCompilationTestCase(MyTestCase, AssertsCompiledSQL):
                 dialect="mysql",
             )
 
+    def test_00_to_isodate_uses_calendar_year(self):
+        stmt = to_isodate(LogEntry.date)
+        for dialect, column in [
+            ("postgresql", "mfa_audit.date"),
+            ("oracle", 'mfa_audit."date"'),
+        ]:
+            self.assert_compile(
+                stmt,
+                f"to_char({column}, 'YYYY-MM-DD HH24:MI:SS')",
+                dialect=dialect,
+            )
+
     def test_01_delete_limit(self):
         stmt = DeleteLimit(LogEntry.__table__, LogEntry.id < 100)
         self.assertEqual(stmt.limit, 1000)
