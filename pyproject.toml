@@ -127,7 +127,7 @@ test = [
     "testfixtures~=12.5.0",
     "tomli~=2.5.0",
     "types-PyYAML~=6.0.12.20261122",
-    "fido2~=2.2.1"
+    "fido2~=2.3.0"
 ]
 
 [tool.pytest.ini_options]
